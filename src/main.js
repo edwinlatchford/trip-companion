@@ -5,6 +5,9 @@ import {
   matchPlace,
   nearestPlace,
   walkMinutes,
+  describeDistance,
+  FAR_METERS,
+  LONG_WALK_MINUTES,
   haversineMeters,
   recapFrom,
 } from "./catalog.js";
@@ -210,8 +213,9 @@ async function hereText(waitMs) {
   }
   const info = nearInfo();
   if (!info) return "unknown";
+  if (info.meters > FAR_METERS) return "not in Hong Kong right now";
   const area = info.place.area ? ` in ${info.place.area}` : "";
-  return `${info.minutes} min walk from ${info.place.name}${area}`;
+  return `${describeDistance(info.meters)} from ${info.place.name}${area}`;
 }
 
 // ---------------------------------------------------------------- maps links
@@ -224,9 +228,9 @@ function directionsUrl(place) {
   let travelmode = "transit";
   if (fixIsFresh() && Number.isFinite(Number(place.lat))) {
     const meters = haversineMeters(lastFix, { lat: Number(place.lat), lng: Number(place.lng) });
-    const near = nearestPlace(places, lastFix).place;
-    const sameSide = !near || !place.side || near.side === place.side;
-    if (sameSide && walkMinutes(meters) <= 15) travelmode = "walking";
+    const np = nearestPlace(places, lastFix);
+    const sameSide = !np.place || !place.side || np.place.side === place.side;
+    if (np.meters <= FAR_METERS && sameSide && walkMinutes(meters) <= 15) travelmode = "walking";
   }
   const dest = place.maps_query || place.name;
   return `https://www.google.com/maps/dir/?api=1&travelmode=${travelmode}&destination=${encodeURIComponent(dest)}`;
@@ -240,10 +244,12 @@ function card(place, opts = {}) {
   if (STATUS_LABEL[place.status] && !opts.inPlan) meta.push(STATUS_LABEL[place.status]);
   if (place.slot && !opts.inPlan) meta.push(place.slot);
   if (fixIsFresh() && Number.isFinite(Number(place.lat))) {
-    const near = nearestPlace(places, lastFix).place;
-    const sameSide = !near || !place.side || near.side === place.side;
-    const m = haversineMeters(lastFix, { lat: Number(place.lat), lng: Number(place.lng) });
-    meta.push(sameSide ? `${walkMinutes(m)} min walk` : "Other side of the harbour");
+    const np = nearestPlace(places, lastFix);
+    if (np.place && np.meters <= FAR_METERS) {
+      const sameSide = !place.side || np.place.side === place.side;
+      const m = haversineMeters(lastFix, { lat: Number(place.lat), lng: Number(place.lng) });
+      meta.push(sameSide ? describeDistance(m).replace("about ", "") + (walkMinutes(m) > LONG_WALK_MINUTES ? " away" : "") : "Other side of the harbour");
+    }
   }
   const facts = [place.hours, place.rating ? `Rated ${place.rating}` : ""].filter(Boolean);
   const tags = Array.isArray(place.tags) ? place.tags : [];
@@ -623,9 +629,9 @@ function tellWhereWhenKnown(token) {
     .then(() => {
       if (token !== convToken || !live()) return;
       const info = nearInfo();
-      if (!info) return;
+      if (!info || info.meters > FAR_METERS) return;
       const area = info.place.area ? ` in ${info.place.area}` : "";
-      conv.sendContextualUpdate(`Where they are now: ${info.minutes} min walk from ${info.place.name}${area}.`);
+      conv.sendContextualUpdate(`Where they are now: ${describeDistance(info.meters)} from ${info.place.name}${area}.`);
     })
     .catch(() => {});
 }

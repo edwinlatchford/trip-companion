@@ -68,3 +68,24 @@ test("recapFrom stays short", () => {
   assert.ok(r.length < 400, String(r.length));
   assert.ok(r.includes("q5"));
 });
+
+test("far from every place: find_places asks where they are", async () => {
+  const { findPlaces } = await import("../src/catalog.js");
+  const places = JSON.parse((await import("node:fs")).readFileSync(new URL("./fixtures/places.json", import.meta.url), "utf8"));
+  const amsterdam = { lat: 52.3546, lng: 4.8924 };
+  const out = await findPlaces(places, { near: "me" }, async () => amsterdam);
+  assert.match(out, /not in Hong Kong right now/);
+});
+
+test("long same-side walk gets an MTR or taxi note", async () => {
+  const { findPlaces, describeDistance } = await import("../src/catalog.js");
+  const places = [
+    { id: "a", name: "A", side: "island", lat: 22.2840, lng: 114.1503 },
+    { id: "b", name: "B", side: "island", lat: 22.2870, lng: 114.2100 },
+  ];
+  const out = JSON.parse(await findPlaces(places, { near: "a" }, null));
+  assert.equal(out.places[0].id, "b");
+  assert.ok(out.places[0].walk_minutes > 30);
+  assert.match(out.places[0].note, /MTR or taxi/);
+  assert.equal(describeDistance(500), "9 min walk");
+});

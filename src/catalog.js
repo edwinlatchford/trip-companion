@@ -68,6 +68,16 @@ export function walkMinutes(meters) {
   return Math.ceil((meters * 1.3) / 75);
 }
 
+// Further than this from every guide place = not in Hong Kong (Amsterdam, Guangzhou).
+export const FAR_METERS = 15000;
+// Past this, a walking time is no use: say the distance instead.
+export const LONG_WALK_MINUTES = 30;
+
+export function describeDistance(meters) {
+  const minutes = walkMinutes(meters);
+  return minutes > LONG_WALK_MINUTES ? `about ${(meters / 1000).toFixed(1)} km` : `${minutes} min walk`;
+}
+
 export function normalise(text) {
   return String(text ?? "")
     .normalize("NFKD")
@@ -182,8 +192,11 @@ export async function findPlaces(places, args = {}, getPosition) {
     }
     origin = { lat: Number(origin.lat), lng: Number(origin.lng) };
     const np = nearestPlace(places, origin);
+    if (np.place && np.meters > FAR_METERS) {
+      return `They are not in Hong Kong right now: the nearest place in the guide is about ${Math.round(np.meters / 1000)} km away. Ask which place to measure from, then call find_places again with that place.`;
+    }
     from = np.place
-      ? `their location, ${walkMinutes(np.meters)} min walk from ${np.place.name}`
+      ? `their location, ${describeDistance(np.meters)} from ${np.place.name}`
       : "their location";
   } else {
     originPlace = matchPlace(places, near);
@@ -222,8 +235,10 @@ export async function findPlaces(places, args = {}, getPosition) {
       slot: p.slot || "",
       tags: Array.isArray(p.tags) ? p.tags : [],
     };
-    if (sameSide) item.walk_minutes = walkMinutes(meters);
-    else item.where = "other side of the harbour";
+    if (sameSide) {
+      item.walk_minutes = walkMinutes(meters);
+      if (item.walk_minutes > LONG_WALK_MINUTES) item.note = `about ${(meters / 1000).toFixed(1)} km, MTR or taxi`;
+    } else item.where = "other side of the harbour";
     return item;
   });
 
