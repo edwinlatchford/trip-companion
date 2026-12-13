@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161614" media="(prefers-color-scheme: dark)">
+<title>Companion</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="locked">
+<header class="top">
+  <div class="topline">
+    <div class="clock"><span id="time">--:--</span> <span id="date"></span></div>
+    <div id="near" class="near" hidden></div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button id="tab-talk" class="on" role="tab" aria-selected="true">Talk</button>
+    <button id="tab-plan" role="tab" aria-selected="false">Plan</button>
+    <button id="tab-places" role="tab" aria-selected="false">Places</button>
+  </nav>
+</header>
+<main>
+  <section id="view-talk" class="view" aria-label="Conversation">
+    <div class="logtools"><button id="clear" class="link" type="button">Clear chat</button></div>
+    <div id="log" class="log" aria-live="polite"></div>
+  </section>
+  <section id="view-plan" class="view" aria-label="Plan" hidden></section>
+  <section id="view-places" class="view" aria-label="Places" hidden></section>
+  <div id="lock" class="lock" hidden><p id="lock-text"></p></div>
+</main>
+<footer class="bottom">
+  <p id="status" class="status" role="status"></p>
+  <p id="other" class="other" hidden></p>
+  <div class="controls">
+    <button id="mute" class="mute" type="button" aria-pressed="false" disabled>Mute</button>
+    <button id="talk" class="talk" type="button">Talk</button>
+  </div>
+  <form id="ask" class="ask" autocomplete="off">
+    <input id="text" type="text" inputmode="text" enterkeyhint="send" placeholder="Type a question" aria-label="Type a question">
+    <button type="submit">Send</button>
+  </form>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

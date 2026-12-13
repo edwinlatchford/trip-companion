@@ -1,0 +1,21 @@
+{
+  "guide_version": "fixture",
+  "synced_at": "2001-01-01T00:00:00Z",
+  "tz": "Asia/Hong_Kong",
+  "days": [
+    {"key":"mon","date":"2001-01-01","label":"Day 1","title":"Arrival","summary":"Arrive in the evening and rest.","steps":[{"time":"21:00","title":"Arrive","text":"Check in and sleep.","places":[]}],"alts":[]},
+    {"key":"tue","date":"2001-01-02","label":"Day 2","title":"Island day","summary":"Old streets in the morning, the Peak in the afternoon.","steps":[
+      {"time":"13:00","title":"Man Mo Temple","text":"Walk Hollywood Road to the temple.","places":["man-mo-temple"]},
+      {"time":"14:30","title":"Tai Kwun","text":"Courtyards and galleries.","places":["tai-kwun","pmq"]},
+      {"time":"15:45","title":"Peak Tram","text":"Up for the view and the walk.","places":["peak-tram-lower"]}
+    ],"alts":[{"title":"Rain plan","text":"Stay under cover at Tai Kwun and PMQ.","places":["tai-kwun","pmq"]},{"title":"Classic crossing","text":"Take the ferry across instead.","places":["star-ferry-central"]}]},
+    {"key":"wed","date":"2001-01-03","label":"Day 3","title":"Kowloon day","summary":"Temples in the morning, harbour at night.","steps":[
+      {"time":"11:00","title":"Chi Lin Nunnery","text":"Temple halls and the garden.","places":["chi-lin-nunnery"]},
+      {"time":"19:00","title":"Harbour walk","text":"Skyline from the promenade.","places":["tst-promenade"]},
+      {"time":"20:30","title":"Night market","text":"Browse and snack.","places":["temple-street-market"]}
+    ],"alts":[]},
+    {"key":"thu","date":"2001-01-04","label":"Day 4","title":"Departure","summary":"Breakfast and out.","steps":[{"time":"10:15","title":"Check out","text":"Leave for the station.","places":[]}],"alts":[]}
+  ],
+  "fixed": [{"day":"tue","time":"15:45","title":"Tram slot","text":"Be at the terminus ten minutes early.","places":["peak-tram-lower"]}],
+  "notes": [{"title":"Cash","text":"Carry some cash for small places."}]
+}

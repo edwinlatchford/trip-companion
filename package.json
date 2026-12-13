@@ -1,0 +1,31 @@
+{
+  "name": "trip-companion",
+  "version": "1.0.0",
+  "description": "Pocket companion page",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/catalog.test.mjs",
+    "new-key": "node scripts/new-key.mjs",
+    "bundle": "node scripts/make-bundle.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/edwinlatchford/trip-companion.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/edwinlatchford/trip-companion/issues"
+  },
+  "homepage": "https://github.com/edwinlatchford/trip-companion#readme",
+  "dependencies": {
+    "@elevenlabs/client": "1.42.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.0"
+  },
+  "type": "module",
+  "private": true
+}
