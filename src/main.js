@@ -1498,8 +1498,9 @@ async function main() {
   if (bundle.share_url) {
     const other = $("#other");
     other.replaceChildren(
-      "Other way in: ",
-      el("a", { href: bundle.share_url, target: "_blank", rel: "noopener" }, "voice-only page"),
+      "Backup: ",
+      el("a", { href: bundle.share_url, target: "_blank", rel: "noopener" }, "ElevenLabs' voice-only page"),
+      ". No cards or maps there, and like Talk it probably won't open on a Hong Kong connection.",
     );
     other.hidden = false;
   }

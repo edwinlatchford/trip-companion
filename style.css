@@ -183,6 +183,7 @@ main { flex: 1; position: relative; min-height: 0; }
 .status.warn { color: var(--warn); }
 .status.ok { color: var(--ok); }
 .other { margin: -2px 0 6px; font-size: 13px; text-align: center; color: var(--muted); }
+body:not([data-view="talk"]) .other { display: none; }
 .controls { display: flex; gap: 10px; }
 .talk {
   flex: 1;
