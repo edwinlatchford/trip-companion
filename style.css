@@ -241,7 +241,30 @@ main { flex: 1; position: relative; min-height: 0; }
 .lock[hidden] { display: none; }
 body.locked .tabs, body.locked .bottom { visibility: hidden; }
 
+/* Now */
+.nowstep { margin: 14px 0 0; }
+.nowlabel { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
+.nowstep h3 { margin: 2px 0 0; font-size: 19px; line-height: 1.25; }
+.nowtext { margin: 4px 0 0; }
+.nowstep .card { margin-top: 8px; }
+.now-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 10px; }
+.now-actions .btn { background: var(--panel); min-width: 30%; }
+.now-actions .btn[aria-expanded="true"] { background: var(--accent); color: var(--accent-ink); }
+.now-alts[hidden] { display: none; }
+.note { color: var(--muted); font-size: 14px; margin: 8px 0; }
+
+/* Places: By type / Near me */
+.seg { display: flex; background: var(--chip); border-radius: 12px; padding: 3px; margin-bottom: 10px; }
+.seg button { flex: 1; border: 0; background: transparent; border-radius: 10px; padding: 9px 0; font-weight: 600; color: var(--muted); min-height: 40px; }
+.seg button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.chiprow { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 4px; -webkit-overflow-scrolling: touch; }
+.chipbtn { flex: none; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 7px 13px; font-size: 14px; min-height: 36px; }
+.chipbtn.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.fromrow { display: flex; align-items: center; gap: 10px; margin: 6px 0 4px; color: var(--muted); font-size: 14px; }
+.fromsel { flex: 1; min-width: 0; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); font-size: 16px; color: var(--ink); }
+.nearlist .card { margin-bottom: 8px; }
+
 /* Plan and Places: more room to read; the typed box lives on Talk. */
 body[data-view="plan"] .ask, body[data-view="places"] .ask { display: none; }
-body[data-view="plan"] .talk, body[data-view="places"] .talk,
-body[data-view="plan"] .mute, body[data-view="places"] .mute { min-height: 50px; font-size: 17px; }
+body[data-view="plan"] .talk, body[data-view="places"] .talk, body[data-view="now"] .talk,
+body[data-view="plan"] .mute, body[data-view="places"] .mute, body[data-view="now"] .mute { min-height: 50px; font-size: 17px; }

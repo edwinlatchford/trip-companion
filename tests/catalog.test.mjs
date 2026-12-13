@@ -89,3 +89,25 @@ test("long same-side walk gets an MTR or taxi note", async () => {
   assert.match(out.places[0].note, /MTR or taxi/);
   assert.equal(describeDistance(500), "9 min walk");
 });
+
+test("localMatches finds named places, kinds and tags", async () => {
+  const { localMatches } = await import("../src/catalog.js");
+  const ps = [
+    { id: "kams-roast-goose", name: "Kam's Roast Goose", aka: ["Kam's"], kind: "eat", tags: ["michelin"] },
+    { id: "joy-hing", name: "Joy Hing Roasted Meat", aka: ["Joy Hing"], kind: "eat", tags: ["bourdain"] },
+    { id: "hing-kee", name: "Hing Kee", aka: [], kind: "eat", tags: ["cash_only"] },
+  ];
+  let m = localMatches(ps, "Kam's or Joy Hing?");
+  assert.deepEqual(m.ids, ["kams-roast-goose", "joy-hing"]);
+  m = localMatches(ps, "Does Hing Kee take cards?");
+  assert.deepEqual(m.ids, ["hing-kee"]);
+  assert.equal(m.tag, "cash_only");
+  m = localMatches(ps, "Any Bourdain place near me?");
+  assert.equal(m.tag, "bourdain");
+  assert.equal(m.near, true);
+  m = localMatches(ps, "It's raining, what now?");
+  assert.equal(m.rain, true);
+  assert.equal(m.next, true);
+  m = localMatches(ps, "Where can I get coffee");
+  assert.equal(m.kind, "cafe");
+});

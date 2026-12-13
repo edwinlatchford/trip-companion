@@ -305,3 +305,70 @@ export function recapFrom(entries) {
   }
   return clip(text, budget);
 }
+
+// ---------------------------------------------------------------- offline answers
+// Typed questions when the companion can't be reached: find guide places by
+// name, kind and tag words in the text. Pure, so the Node tests cover it.
+
+const KIND_WORDS = {
+  eat: ["eat", "food", "lunch", "dinner", "breakfast", "hungry", "restaurant", "restaurants", "noodle", "noodles", "dim sum", "goose", "wonton", "wontons", "claypot", "meal", "snack", "supper"],
+  cafe: ["coffee", "cafe", "cafes", "tea", "egg tart", "egg tarts", "dessert", "sweet", "sweets", "bakery", "milk tea"],
+  drink: ["drink", "drinks", "bar", "bars", "cocktail", "cocktails", "beer", "wine", "nightcap"],
+  sight: ["sight", "sights", "see", "visit", "temple", "temples", "photo", "photos", "lookout"],
+  museum: ["museum", "museums", "gallery", "galleries", "art"],
+  shop: ["shop", "shops", "shopping", "market", "markets", "buy", "souvenir", "souvenirs", "gift", "gifts"],
+  transport: ["ferry", "tram", "train", "station", "pier"],
+};
+
+const TAG_WORDS = {
+  bourdain: ["bourdain", "anthony", "tony"],
+  cash_only: ["cash", "card", "cards"],
+  rain_ok: ["rain", "raining", "rainy", "wet", "indoors", "indoor", "umbrella"],
+  view: ["view", "views", "skyline", "sunset"],
+  michelin: ["michelin", "starred"],
+  booked: ["booked", "booking", "bookings", "reservation", "reservations", "reserved"],
+};
+
+const NEXT_WORDS = ["next", "now", "today", "plan", "schedule", "whats on", "what now", "where to"];
+const NEAR_WORDS = ["near", "nearby", "nearest", "close", "closest", "around here", "walking distance"];
+
+function hasPhrase(q, phrase) {
+  return ` ${q} `.includes(` ${phrase} `);
+}
+
+// → { ids, kind, tag, rain, next, near }
+export function localMatches(places, text) {
+  const q = normalise(text);
+  const out = { ids: [], kind: "", tag: "", rain: false, next: false, near: false };
+  if (!q) return out;
+
+  // Places named in the text, longest names first so "Star Ferry Central"
+  // beats "Star Ferry", and each place once.
+  const named = [];
+  for (const p of places || []) {
+    let best = 0;
+    for (const n of namesOf(p)) {
+      if (n.length >= 3 && hasPhrase(q, n) && n.length > best) best = n.length;
+    }
+    if (best) named.push({ p, len: best, at: q.indexOf(namesOf(p).find((n) => hasPhrase(q, n)) || "") });
+  }
+  named.sort((a, b) => a.at - b.at || b.len - a.len);
+  out.ids = named.map((x) => x.p.id);
+
+  for (const [tag, words] of Object.entries(TAG_WORDS)) {
+    if (words.some((w) => hasPhrase(q, w))) {
+      out.tag = tag;
+      break;
+    }
+  }
+  out.rain = out.tag === "rain_ok";
+  for (const [kind, words] of Object.entries(KIND_WORDS)) {
+    if (words.some((w) => hasPhrase(q, w))) {
+      out.kind = kind;
+      break;
+    }
+  }
+  out.next = NEXT_WORDS.some((w) => hasPhrase(q, w));
+  out.near = NEAR_WORDS.some((w) => hasPhrase(q, w));
+  return out;
+}

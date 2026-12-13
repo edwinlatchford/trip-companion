@@ -20,13 +20,15 @@
     <div id="near" class="near" hidden></div>
   </div>
   <nav class="tabs" role="tablist" aria-label="Views">
-    <button id="tab-talk" class="on" role="tab" aria-selected="true">Talk</button>
+    <button id="tab-now" class="on" role="tab" aria-selected="true">Now</button>
+    <button id="tab-talk" role="tab" aria-selected="false">Talk</button>
     <button id="tab-plan" role="tab" aria-selected="false">Plan</button>
     <button id="tab-places" role="tab" aria-selected="false">Places</button>
   </nav>
 </header>
 <main>
-  <section id="view-talk" class="view" aria-label="Conversation">
+  <section id="view-now" class="view" aria-label="Now and next"></section>
+  <section id="view-talk" class="view" aria-label="Conversation" hidden>
     <div class="logtools"><span id="next" class="next"></span><button id="clear" class="link" type="button">Clear chat</button></div>
     <div id="log" class="log" aria-live="polite"></div>
   </section>

@@ -5,6 +5,8 @@ import {
   matchPlace,
   nearestPlace,
   walkMinutes,
+  localMatches,
+  normalise,
   describeDistance,
   FAR_METERS,
   LONG_WALK_MINUTES,
@@ -51,6 +53,18 @@ let currentView = "talk";
 let planDay = null;
 let clearArmed = false;
 let geoGranted = false;
+let region = null; // last reachability check: { ok: true | false | null, t }
+let placesMode = "type"; // "type" | "near"
+let nearKind = "";
+let nearTag = "";
+let nearFrom = "me";
+let nearToken = 0;
+let altsOpen = false;
+let nowSig = "";
+
+const REGION_LINE =
+  "The talking companion doesn't work on this connection. Switch to mobile data roaming, or use Now, Plan and Places.";
+const VIEWS = ["now", "talk", "plan", "places"];
 
 const $ = (sel) => document.querySelector(sel);
 const el = (tag, attrs = {}, ...kids) => {
@@ -136,6 +150,11 @@ function tickClock() {
   $("#time").textContent = fmt({ hour: "2-digit", minute: "2-digit", hour12: false }).format(now);
   $("#date").textContent = fmt({ weekday: "short", day: "numeric", month: "short" }).format(now);
   updateNext(now);
+  if (currentView === "now" && bundle) {
+    const sig = nowSignature(now);
+    if (sig !== nowSig) renderNow();
+    else updateCountdown(now);
+  }
 }
 
 // "Next: 15:45 Peak Tram" from today's plan, in the trip's time zone.
@@ -151,6 +170,210 @@ function updateNext(now = new Date()) {
   const hhmm = fmt({ hour: "2-digit", minute: "2-digit", hour12: false }).format(now);
   const upcoming = (today.steps || []).find((st) => /^\d{1,2}:\d{2}$/.test(st.time || "") && st.time.padStart(5, "0") >= hhmm);
   node.textContent = upcoming ? `Next: ${upcoming.time} ${upcoming.title || ""}`.trim() : "";
+}
+
+// ---------------------------------------------------------------- now and next
+
+function hhmmNow(d = new Date()) {
+  return fmt({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
+}
+
+function timeOf(s) {
+  const m = String(s || "").match(/(\d{1,2}):(\d{2})/);
+  return m ? `${m[1].padStart(2, "0")}:${m[2]}` : "";
+}
+
+// Minutes on one clock for comparing trip-time dates and times.
+function tripMinutes(date, hhmm) {
+  const [y, mo, d] = String(date).split("-").map(Number);
+  const [h, mi] = String(hhmm).split(":").map(Number);
+  return Date.UTC(y, mo - 1, d, h, mi) / 60000;
+}
+
+function untilText(mins) {
+  if (mins <= 0) return "now";
+  if (mins < 60) return `in ${mins} min`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h < 24) return m ? `in ${h} h ${m} min` : `in ${h} h`;
+  const days = Math.round(h / 24);
+  return days === 1 ? "tomorrow" : `in ${days} days`;
+}
+
+function dayLabel(key) {
+  const d = (bundle?.plan?.days || []).find((x) => x.key === key);
+  return d ? String(d.label || key).split(" ")[0] : key;
+}
+
+function upcomingFixed(now = new Date()) {
+  const plan = bundle?.plan;
+  if (!plan) return [];
+  const dateOf = new Map((plan.days || []).map((d) => [d.key, d.date]));
+  const nowM = tripMinutes(localDateKey(now), hhmmNow(now));
+  return (plan.fixed || [])
+    .map((f) => {
+      const date = dateOf.get(f.day);
+      const time = timeOf(f.time);
+      return { f, at: date && time ? tripMinutes(date, time) : null };
+    })
+    .filter((x) => x.at != null && x.at >= nowM - 10)
+    .sort((a, b) => a.at - b.at)
+    .map((x) => ({ ...x.f, mins: x.at - nowM }));
+}
+
+function nowAndNext(now = new Date()) {
+  const days = bundle?.plan?.days || [];
+  if (!days.length) return null;
+  const date = localDateKey(now);
+  const hhmm = hhmmNow(now);
+  let idx = days.findIndex((d) => d.date === date);
+  let state = "during";
+  if (idx < 0) {
+    if (days[0].date && date < days[0].date) {
+      idx = 0;
+      state = "before";
+    } else {
+      idx = days.length - 1;
+      state = "after";
+    }
+  }
+  const day = days[idx];
+  let last = "";
+  const steps = (day.steps || []).map((s) => {
+    const at = timeOf(s.time) || last;
+    last = at;
+    return { ...s, at };
+  });
+  let current = null;
+  let next = [];
+  if (state === "during") {
+    for (const s of steps) if (s.at && s.at <= hhmm) current = s;
+    next = steps.filter((s) => !s.at || s.at > hhmm).filter((s) => s !== current).slice(0, 2);
+  } else if (state === "before") {
+    next = steps.slice(0, 2);
+  } else {
+    current = steps[steps.length - 1] || null;
+  }
+  return { day, state, current, next, tomorrow: state === "during" ? days[idx + 1] || null : null };
+}
+
+function nowSignature(now = new Date()) {
+  const nn = nowAndNext(now);
+  const fx = upcomingFixed(now)[0];
+  return JSON.stringify([nn?.day?.key, nn?.state, nn?.current?.title, nn?.next?.map((s) => s.title), fx?.title, fx?.day]);
+}
+
+function updateCountdown(now = new Date()) {
+  const node = $("#now-until");
+  const fx = upcomingFixed(now)[0];
+  if (node && fx) node.textContent = `Next fixed point · ${untilText(fx.mins)}`;
+}
+
+function stepBlock(label, s) {
+  return el(
+    "section",
+    { class: "nowstep" },
+    el("p", { class: "nowlabel", text: `${label}${s.at ? ` · ${s.at}` : ""}` }),
+    el("h3", { text: s.title || "" }),
+    s.text ? el("p", { class: "nowtext", text: s.text }) : null,
+    placeCards(s.places, true, true),
+  );
+}
+
+function renderNow() {
+  const box = $("#view-now");
+  const keepScroll = box.scrollTop;
+  box.replaceChildren();
+  const nn = nowAndNext();
+  if (!nn) {
+    box.append(el("p", { class: "empty", text: "No plan loaded yet." }));
+    return;
+  }
+  nowSig = nowSignature();
+  const heading =
+    nn.state === "before"
+      ? `Before the trip. Day one is ${nn.day.label || nn.day.key}.`
+      : nn.state === "after"
+        ? "The trip is over."
+        : `${nn.day.label || nn.day.key}${nn.day.title ? `: ${nn.day.title}` : ""}`;
+  box.append(el("h2", { class: "day-title", text: heading }));
+
+  const fx = upcomingFixed()[0];
+  if (fx) {
+    box.append(
+      el(
+        "section",
+        { class: "fixed" },
+        el("h3", { id: "now-until", text: `Next fixed point · ${untilText(fx.mins)}` }),
+        el("p", {}, el("strong", { text: `${dayLabel(fx.day)} ${fx.time} ` }), `${fx.title || ""}${fx.text ? `. ${fx.text}` : ""}`),
+      ),
+    );
+  }
+
+  if (nn.current) box.append(stepBlock(nn.state === "after" ? "Last" : "Now", nn.current));
+  nn.next.forEach((s, i) => box.append(stepBlock(nn.state === "before" ? (i === 0 ? "First" : "Then") : i === 0 ? "Next" : "After that", s)));
+  if (nn.state === "during" && !nn.next.length && nn.tomorrow?.steps?.length) {
+    const s = nn.tomorrow.steps[0];
+    box.append(stepBlock(`Tomorrow, ${nn.tomorrow.label || nn.tomorrow.key}`, { ...s, at: timeOf(s.time) }));
+  }
+
+  const alts = nn.day.alts || [];
+  const altsBox = el(
+    "div",
+    { class: "now-alts", hidden: !altsOpen },
+    alts.length
+      ? alts.map((a) =>
+          el("details", { class: "alt" }, el("summary", { text: a.title || "Option" }), a.text ? el("p", { text: a.text }) : null, placeCards(a.places, true)),
+        )
+      : el("p", { class: "note", text: "No swaps listed for this day." }),
+  );
+  box.append(
+    el(
+      "div",
+      { class: "now-actions" },
+      el(
+        "button",
+        {
+          class: "btn",
+          type: "button",
+          "aria-expanded": altsOpen ? "true" : "false",
+          onclick: (ev) => {
+            altsOpen = !altsOpen;
+            altsBox.hidden = !altsOpen;
+            ev.currentTarget.setAttribute("aria-expanded", altsOpen ? "true" : "false");
+            if (altsOpen) altsBox.scrollIntoView({ behavior: "smooth", block: "start" });
+          },
+        },
+        "Swaps and rain plans",
+      ),
+      el(
+        "button",
+        {
+          class: "btn",
+          type: "button",
+          onclick: () => {
+            placesMode = "near";
+            switchView("places");
+          },
+        },
+        "Near me",
+      ),
+      el(
+        "button",
+        {
+          class: "btn",
+          type: "button",
+          onclick: () => {
+            planDay = nn.day.key;
+            switchView("plan");
+          },
+        },
+        "Whole day",
+      ),
+    ),
+    altsBox,
+  );
+  box.scrollTop = keepScroll;
 }
 
 // ---------------------------------------------------------------- location
@@ -243,7 +466,9 @@ function card(place, opts = {}) {
   if (place.area) meta.push(place.area);
   if (STATUS_LABEL[place.status] && !opts.inPlan) meta.push(STATUS_LABEL[place.status]);
   if (place.slot && !opts.inPlan) meta.push(place.slot);
-  if (fixIsFresh() && Number.isFinite(Number(place.lat))) {
+  if (typeof opts.distance === "string" && opts.distance) {
+    meta.push(opts.distance);
+  } else if (fixIsFresh() && Number.isFinite(Number(place.lat))) {
     const np = nearestPlace(places, lastFix);
     if (np.place && np.meters <= FAR_METERS) {
       const sameSide = !place.side || np.place.side === place.side;
@@ -559,6 +784,142 @@ function withTimeout(promise, ms) {
   return Promise.race([promise, guard]).finally(() => clearTimeout(timer));
 }
 
+// ElevenLabs turns some networks away (Hong Kong addresses get a redirect).
+// Ask the token URL without following redirects: an opaque redirect means
+// this connection can't reach the companion. true / false / null (unknown).
+async function checkReach() {
+  if (!bundle?.agent_id || DEBUG_ORIGIN) return null;
+  if (navigator.onLine === false) return null;
+  if (region && region.ok === true && Date.now() - region.t < 300000) return true;
+  if (region && region.ok === false && Date.now() - region.t < 30000) return false;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 4000);
+  try {
+    const res = await fetch(
+      `https://api.elevenlabs.io/v1/convai/conversation/token?agent_id=${encodeURIComponent(bundle.agent_id)}`,
+      { redirect: "manual", cache: "no-store", credentials: "omit", signal: ctrl.signal },
+    );
+    const blocked = res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400);
+    region = { ok: !blocked, t: Date.now() };
+  } catch {
+    region = { ok: null, t: Date.now() };
+  } finally {
+    clearTimeout(timer);
+  }
+  return region.ok;
+}
+
+async function micGranted() {
+  try {
+    const p = await navigator.permissions?.query({ name: "microphone" });
+    return p?.state === "granted";
+  } catch {
+    return false;
+  }
+}
+
+const LOCAL_LEAD = {
+  region: "The companion can't be reached on this connection. Switch to mobile data roaming. From your guide:",
+  offline: "No connection. From your guide:",
+  setup: "The companion isn't set up yet. From your guide:",
+  failed: "Couldn't reach the companion. From your guide:",
+};
+
+const STOP = new Set(
+  "about after again also back been before being does doing done down each from have here into just like make more most much need only open over said same should some such take than that them then there they this time today tomorrow very want were what when where which while will with would your".split(" "),
+);
+
+function fixedMatches(text) {
+  const words = normalise(text)
+    .split(" ")
+    .filter((w) => w.length >= 4 && !STOP.has(w));
+  if (!words.length) return [];
+  return (bundle?.plan?.fixed || [])
+    .map((f) => {
+      const hay = ` ${normalise(`${f.title} ${f.text}`)} `;
+      return { f, score: words.filter((w) => hay.includes(` ${w} `)).length };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 2)
+    .map((x) => x.f);
+}
+
+function rankIds(ids) {
+  const ps = ids.map((id) => placeById.get(id)).filter(Boolean);
+  const np = fixIsFresh() ? nearestPlace(places, lastFix) : null;
+  if (np?.place && np.meters <= FAR_METERS) {
+    return ps
+      .map((p) => ({ p, m: haversineMeters(lastFix, { lat: Number(p.lat), lng: Number(p.lng) }) }))
+      .sort((a, b) => a.m - b.m)
+      .map((x) => x.p.id);
+  }
+  const rank = { plan: 0, swap: 1, option: 2 };
+  return ps.sort((a, b) => (rank[a.status] ?? 3) - (rank[b.status] ?? 3)).map((p) => p.id);
+}
+
+// Typed questions when no session can be opened: answer from the bundle.
+function localAnswer(text, why) {
+  addEntry({ type: "sys", text: LOCAL_LEAD[why] || LOCAL_LEAD.failed });
+  const m = localMatches(places, text);
+  const shown = new Set();
+  let any = false;
+
+  if (m.next || m.rain) {
+    const nn = nowAndNext();
+    if (nn) {
+      const steps = [nn.current, ...nn.next].filter(Boolean);
+      const fx = upcomingFixed()[0];
+      const parts = [];
+      if (steps.length) parts.push(`Now and next: ${steps.map((s) => `${s.at ? `${s.at} ` : ""}${s.title}`).join(", then ")}.`);
+      if (fx) parts.push(`Next fixed point: ${dayLabel(fx.day)} ${fx.time}, ${fx.title} (${untilText(fx.mins)}).`);
+      const ids = [...new Set(steps.flatMap((s) => s.places || []))];
+      if (parts.length) {
+        addEntry({ type: "cards", ids, headline: parts.join(" ") });
+        ids.forEach((id) => shown.add(id));
+        any = true;
+      }
+      if (m.rain) {
+        for (const a of (nn.day.alts || []).filter((x) => /rain|wet|cloud/i.test(`${x.title}`))) {
+          addEntry({ type: "cards", ids: a.places || [], headline: `${a.title}. ${a.text || ""}`.trim() });
+          (a.places || []).forEach((id) => shown.add(id));
+          any = true;
+        }
+      }
+    }
+  }
+
+  const fixedHits = fixedMatches(text);
+  for (const f of fixedHits) {
+    addEntry({ type: "cards", ids: f.places || [], headline: `${dayLabel(f.day)} ${f.time}: ${f.title}${f.text ? `. ${f.text}` : ""}` });
+    (f.places || []).forEach((id) => shown.add(id));
+    any = true;
+  }
+
+  let ids = m.ids.filter((id) => !shown.has(id));
+  let headline = "";
+  if (!m.ids.length && (m.kind || m.tag) && !(m.rain && any)) {
+    ids = rankIds(
+      places.filter((p) => (!m.kind || p.kind === m.kind) && (!m.tag || (p.tags || []).includes(m.tag))).map((p) => p.id),
+    ).filter((id) => !shown.has(id));
+    const what = [m.tag ? tagLabel(m.tag) : "", m.kind ? kindLabel(m.kind).toLowerCase() : "places"].filter(Boolean).join(" ");
+    const np = fixIsFresh() ? nearestPlace(places, lastFix) : null;
+    headline = `${what.charAt(0).toUpperCase()}${what.slice(1)}${np?.place && np.meters <= FAR_METERS ? ", nearest first" : ""}`;
+  }
+  if (ids.length) {
+    addEntry({ type: "cards", ids: ids.slice(0, 5), headline });
+    any = true;
+  }
+  if (!any) {
+    addEntry({ type: "sys", text: "Nothing in your guide matches that. A Maps search instead:" });
+    addEntry({ type: "search", query: text });
+  } else if (!m.ids.length && !fixedHits.length && !m.tag && !m.next) {
+    // Matched only a kind of place ("buy", "coffee"): the guide may not have
+    // what they want, so offer Maps too.
+    addEntry({ type: "search", query: text });
+  }
+}
+
 async function startVoice() {
   if (starting) return;
   if (!bundle?.agent_id) {
@@ -578,7 +939,14 @@ async function startVoice() {
   // Keep the tap and the session start close together (iOS audio), so only
   // wait briefly for a location when permission is already granted.
   const hadFix = fixIsFresh();
-  const here = await hereText(hadFix ? 0 : geoGranted ? 1200 : 0);
+  const [here, reach, micOk] = await Promise.all([hereText(hadFix ? 0 : geoGranted ? 1200 : 0), checkReach(), micGranted()]);
+  if (reach === false) {
+    starting = false;
+    updateButtons();
+    setStatus(REGION_LINE, "warn");
+    if (!log.length) switchView("now");
+    return;
+  }
   let session = null;
   let lastErr = null;
   let token = 0;
@@ -588,7 +956,8 @@ async function startVoice() {
     try {
       session = await withTimeout(
         Conversation.startSession({ ...sessionOptions("voice", token, here), connectionType }),
-        connectionType === "webrtc" ? 12000 : 15000,
+        // Fail fast, but leave time for a first microphone prompt.
+        connectionType === "webrtc" ? (micOk ? 8000 : 20000) : 6000,
       );
       break;
     } catch (err) {
@@ -604,7 +973,9 @@ async function startVoice() {
     setStatus(
       isMicError(lastErr)
         ? "Microphone blocked. Allow it for this site in your browser settings, or type below."
-        : "Couldn't connect. Check your mobile data and try again, or type below.",
+        : navigator.onLine === false
+          ? "No connection. Now, Plan and Places still work."
+          : "Couldn't connect. Check mobile data roaming and try again, or type below for answers from your guide.",
       "warn",
     );
     return;
@@ -638,18 +1009,33 @@ function tellWhereWhenKnown(token) {
 
 async function startText(firstText) {
   if (!bundle?.agent_id) {
-    setStatus("The assistant isn't set up yet. The plan and places still work.", "warn");
+    localAnswer(firstText, "setup");
+    return false;
+  }
+  if (navigator.onLine === false) {
+    localAnswer(firstText, "offline");
     return false;
   }
   starting = true;
   updateButtons();
   setStatus("Connecting…");
   const token = ++convToken;
+  const [here, reach] = await Promise.all([hereText(1500), checkReach()]);
+  if (reach === false) {
+    starting = false;
+    updateButtons();
+    setStatus(REGION_LINE, "warn");
+    localAnswer(firstText, "region");
+    return false;
+  }
   try {
-    const session = await Conversation.startSession({
-      ...sessionOptions("text", token, await hereText(1500), true),
-      textOnly: true,
-    });
+    const session = await withTimeout(
+      Conversation.startSession({
+        ...sessionOptions("text", token, here, true),
+        textOnly: true,
+      }),
+      6000,
+    );
     starting = false;
     if (token !== convToken) {
       session.endSession().catch(() => {});
@@ -667,7 +1053,8 @@ async function startText(firstText) {
     starting = false;
     if (DEBUG) console.warn("[companion] text session failed", err);
     updateButtons();
-    setStatus("Couldn't send that. Check your connection and try again.", "warn");
+    setStatus("Couldn't reach the companion. The answer below is from your guide.", "warn");
+    localAnswer(firstText, "failed");
     return false;
   }
 }
@@ -744,7 +1131,7 @@ async function onAsk(ev) {
 function switchView(view) {
   currentView = view;
   document.body.dataset.view = view;
-  for (const v of ["talk", "plan", "places"]) {
+  for (const v of VIEWS) {
     $(`#view-${v}`).hidden = v !== view;
     const tab = $(`#tab-${v}`);
     tab.classList.toggle("on", v === view);
@@ -754,6 +1141,7 @@ function switchView(view) {
     $("#tab-talk").classList.remove("dot");
     scrollToEnd();
   }
+  if (view === "now") renderNow();
   if (view === "plan") renderPlan();
   if (view === "places") renderPlaces();
   try {
@@ -882,10 +1270,89 @@ function renderPlan() {
   }
 }
 
+function chipRow(items, current, onPick) {
+  return el(
+    "div",
+    { class: "chiprow" },
+    items.map(([value, label]) =>
+      el("button", { type: "button", class: `chipbtn${value === current ? " on" : ""}`, onclick: () => onPick(value === current ? "" : value) }, label),
+    ),
+  );
+}
+
+async function renderNearMe(box) {
+  const kinds = KIND_ORDER.filter((k) => !["hotel", "transport"].includes(k) && places.some((p) => p.kind === k));
+  const tags = ["bourdain", "cash_only", "rain_ok", "view", "michelin"].filter((tg) => places.some((p) => (p.tags || []).includes(tg)));
+  box.append(chipRow([["", "All"], ...kinds.map((k) => [k, kindLabel(k)])], nearKind, (v) => ((nearKind = v), renderPlaces())));
+  if (tags.length) box.append(chipRow(tags.map((tg) => [tg, tagLabel(tg)]), nearTag, (v) => ((nearTag = v), renderPlaces())));
+  const select = el(
+    "select",
+    { class: "fromsel", "aria-label": "Measure from", onchange: (e) => ((nearFrom = e.target.value), renderPlaces()) },
+    el("option", { value: "me", selected: nearFrom === "me" }, "My location"),
+    [...places].sort((a, b) => a.name.localeCompare(b.name)).map((p) => el("option", { value: p.id, selected: nearFrom === p.id }, p.name)),
+  );
+  box.append(el("label", { class: "fromrow" }, el("span", { text: "From" }), select));
+  const list = el("div", { class: "nearlist" }, el("p", { class: "note", text: nearFrom === "me" ? "Finding where you are…" : "" }));
+  box.append(list);
+  const token = ++nearToken;
+  const raw = await findPlaces(places, { near: nearFrom, kind: nearKind, tag: nearTag, limit: 12 }, () => getPosition());
+  if (token !== nearToken || currentView !== "places" || placesMode !== "near") return;
+  list.replaceChildren();
+  let data = null;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    data = null;
+  }
+  if (!data) {
+    const msg = /not in Hong Kong/.test(raw)
+      ? "You're not in Hong Kong right now. Pick a place to measure from."
+      : /Location unavailable/.test(raw)
+        ? "Location is off or unavailable. Allow it for this site, or pick a place to measure from."
+        : "Pick a place to measure from.";
+    list.append(el("p", { class: "note", text: msg }));
+    return;
+  }
+  updateNear();
+  if (nearFrom === "me") {
+    const info = nearInfo();
+    if (info) list.append(el("p", { class: "note", text: `You're ${describeDistance(info.meters)} from ${info.place.name}.` }));
+  } else {
+    const from = placeById.get(nearFrom);
+    if (from) list.append(el("p", { class: "note", text: `Measured from ${from.name}.` }));
+  }
+  if (!data.places.length) {
+    list.append(el("p", { class: "note", text: "Nothing in your guide matches those filters." }));
+    return;
+  }
+  for (const it of data.places) {
+    const p = placeById.get(it.id);
+    if (!p) continue;
+    const dist = it.where
+      ? "Other side of the harbour"
+      : it.note
+        ? it.note.replace(/^about /, "")
+        : `${it.walk_minutes} min walk`;
+    list.append(card(p, { compact: true, distance: dist }));
+  }
+}
+
 function renderPlaces() {
   const box = $("#view-places");
-  const filterText = box.querySelector("input")?.value || "";
+  const filterText = box.querySelector("input.filter")?.value || "";
   box.replaceChildren();
+  box.append(
+    el(
+      "div",
+      { class: "seg", role: "tablist" },
+      el("button", { type: "button", class: placesMode === "type" ? "on" : "", onclick: () => ((placesMode = "type"), renderPlaces()) }, "By type"),
+      el("button", { type: "button", class: placesMode === "near" ? "on" : "", onclick: () => ((placesMode = "near"), renderPlaces()) }, "Near me"),
+    ),
+  );
+  if (placesMode === "near") {
+    renderNearMe(box);
+    return;
+  }
   const input = el("input", {
     type: "search",
     class: "filter",
@@ -951,7 +1418,7 @@ function wire() {
       bump();
     }
   });
-  for (const v of ["talk", "plan", "places"]) $(`#tab-${v}`).addEventListener("click", () => switchView(v));
+  for (const v of VIEWS) $(`#tab-${v}`).addEventListener("click", () => switchView(v));
   $("#clear").addEventListener("click", () => {
     if (!clearArmed) {
       clearArmed = true;
@@ -1015,13 +1482,13 @@ async function main() {
   if (!bundle.agent_id) setStatus("Voice isn't set up yet. The plan and places still work.", "warn");
 
   renderLog();
-  let start = "talk";
+  let start = "now";
   try {
-    start = localStorage.getItem(VIEW_STORE) || "talk";
+    start = localStorage.getItem(VIEW_STORE) || "now";
   } catch {
     // ignore
   }
-  switchView(["talk", "plan", "places"].includes(start) ? start : "talk");
+  switchView(VIEWS.includes(start) ? start : "now");
 
   // A location fix in the background if permission is already granted, so
   // the header can say where they are without prompting on load.
