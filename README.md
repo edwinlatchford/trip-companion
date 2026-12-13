@@ -27,6 +27,9 @@ node scripts/make-bundle.mjs --places <places.json> --plan <plan.json> \
 ```sh
 node tests/e2e.mjs <private-link.txt> <screens-dir>
 node tests/e2e-voice.mjs <private-link.txt> <bundle-with-agent-id.enc> <screens-dir>
+node tests/e2e-mock.mjs <private-link.txt> <bundle-with-agent-id.enc> <screens-dir>
 ```
 
-Both run headless Chrome at phone size.
+All three run headless Chrome at phone size. `e2e-mock` drives the real SDK against a local stand-in for the agent socket (text session, WebSocket voice fallback, all three client tools); the page accepts that stand-in only with `?debug=1&origin=ws://localhost:<port>`.
+
+`vendor/libsamplerate.worklet.js` is self-hosted (MIT, see its licence file) so the WebSocket audio path never loads it from a CDN.

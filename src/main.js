@@ -19,7 +19,11 @@ const VOICE_IDLE_MS = 45000;
 const TEXT_IDLE_MS = 90000;
 const FIX_MAX_AGE_MS = 120000;
 
-const DEBUG = new URLSearchParams(window.location.search).has("debug");
+const QUERY = new URLSearchParams(window.location.search);
+const DEBUG = QUERY.has("debug");
+// Local test harness only: lets a mock agent on localhost stand in.
+const DEBUG_ORIGIN =
+  DEBUG && /^ws:\/\/(localhost|127\.0\.0\.1):\d+$/.test(QUERY.get("origin") || "") ? QUERY.get("origin") : null;
 
 let bundle = null;
 let places = [];
@@ -217,8 +221,8 @@ function directionsUrl(place) {
 function card(place, opts = {}) {
   const meta = [];
   if (place.area) meta.push(place.area);
-  if (STATUS_LABEL[place.status]) meta.push(STATUS_LABEL[place.status]);
-  if (place.slot) meta.push(place.slot);
+  if (STATUS_LABEL[place.status] && !opts.inPlan) meta.push(STATUS_LABEL[place.status]);
+  if (place.slot && !opts.inPlan) meta.push(place.slot);
   if (fixIsFresh() && Number.isFinite(Number(place.lat))) {
     const near = nearestPlace(places, lastFix).place;
     const sameSide = !near || !place.side || near.side === place.side;
@@ -448,10 +452,14 @@ function looksLikeGreeting(text) {
   return /^(hi|hello|hey)\b.{0,40}\?$/.test(t);
 }
 
-function sessionOptions(kind, token, here) {
+function sessionOptions(kind, token, here, skipLastUser = false) {
+  let history = log.filter((e) => e.type === "msg");
+  if (skipLastUser && history.length && history[history.length - 1].role === "user") history = history.slice(0, -1);
   return {
     agentId: bundle.agent_id,
-    dynamicVariables: { here: here || "unknown", recap: recapFrom(log.filter((e) => e.type === "msg")) },
+    ...(DEBUG_ORIGIN ? { origin: DEBUG_ORIGIN } : {}),
+    dynamicVariables: { here: here || "unknown", recap: recapFrom(history) },
+    libsampleratePath: "vendor/libsamplerate.worklet.js",
     clientTools,
     onConnect: () => {
       if (token !== convToken) return;
@@ -464,7 +472,7 @@ function sessionOptions(kind, token, here) {
       const who = role || (source === "ai" ? "agent" : "user");
       if (who === "user") {
         // Typed questions are already on screen; skip a server echo of them.
-        if (message && message.trim() === lastTypedText && Date.now() - lastTypedAt < 20000) return;
+        if (kind === "text" && message && message.trim() === lastTypedText && Date.now() - lastTypedAt < 20000) return;
         addMessage("user", message);
       } else {
         if (kind === "text" && Date.now() - connectedAt < 2500 && looksLikeGreeting(message)) return;
@@ -509,6 +517,26 @@ function sessionOptions(kind, token, here) {
   };
 }
 
+// Resolves like the promise, or rejects after ms. A session that connects
+// after the deadline is closed straight away.
+function withTimeout(promise, ms) {
+  let timedOut = false;
+  let timer;
+  const guard = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      timedOut = true;
+      reject(new Error("timed out"));
+    }, ms);
+  });
+  promise.then(
+    (session) => {
+      if (timedOut) session?.endSession?.().catch(() => {});
+    },
+    () => {},
+  );
+  return Promise.race([promise, guard]).finally(() => clearTimeout(timer));
+}
+
 async function startVoice() {
   if (starting) return;
   if (!bundle?.agent_id) {
@@ -534,8 +562,12 @@ async function startVoice() {
   let token = 0;
   for (const connectionType of ["webrtc", "websocket"]) {
     token = ++convToken;
+    if (connectionType === "websocket") setStatus("Still connecting…");
     try {
-      session = await Conversation.startSession({ ...sessionOptions("voice", token, here), connectionType });
+      session = await withTimeout(
+        Conversation.startSession({ ...sessionOptions("voice", token, here), connectionType }),
+        connectionType === "webrtc" ? 12000 : 15000,
+      );
       break;
     } catch (err) {
       session = null;
@@ -593,7 +625,7 @@ async function startText(firstText) {
   const token = ++convToken;
   try {
     const session = await Conversation.startSession({
-      ...sessionOptions("text", token, await hereText(1500)),
+      ...sessionOptions("text", token, await hereText(1500), true),
       textOnly: true,
     });
     starting = false;
@@ -718,11 +750,11 @@ function defaultDay(days) {
   return days[days.length - 1].key;
 }
 
-function placeCards(ids, compact) {
+function placeCards(ids, compact, inPlan = false) {
   return (ids || [])
     .map((id) => placeById.get(id) || matchPlace(places, id))
     .filter(Boolean)
-    .map((p) => card(p, { compact }));
+    .map((p) => card(p, { compact, inPlan }));
 }
 
 function renderPlan() {
@@ -787,7 +819,7 @@ function renderPlan() {
           { class: "step-body" },
           el("h3", { text: s.title || "" }),
           s.text ? el("p", { text: s.text }) : null,
-          placeCards(s.places, true),
+          placeCards(s.places, true, true),
         ),
       ),
     );
