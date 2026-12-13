@@ -87,8 +87,11 @@ main { flex: 1; position: relative; min-height: 0; }
 .logtools { position: sticky; top: -12px; z-index: 2; margin: -12px 0 0; padding: 12px 0 4px; background: var(--bg); display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 6px 14px; min-height: 20px; }
 .nextstrip { flex-basis: 100%; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); }
 .nextstrip[hidden] { display: none; }
-.nextstrip span { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nextstrip span:first-child { font-weight: 600; }
+.nextstrip > span { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nextstrip > span:first-child { font-weight: 600; }
+.nextstrip > .fxline { display: flex; min-width: 0; }
+.fxline .fxtitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fxline .fxwhen { flex-shrink: 0; white-space: pre; }
 .link { border: 0; background: none; color: var(--muted); font-size: 13px; padding: 2px 0 6px; text-decoration: underline; }
 .log { display: flex; flex-direction: column; gap: 10px; }
 .logbtns { display: flex; gap: 14px; flex-shrink: 0; }

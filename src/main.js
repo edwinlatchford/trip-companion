@@ -192,12 +192,24 @@ function updateNext(now = new Date()) {
   let step = nn && nn.state === "during" ? nn.next[0] : null;
   // The next step is often the fixed point itself: say it once.
   if (step && fx && step.at === timeOf(fx.time) && fx.mins < 24 * 60) step = null;
-  if (step) lines.push(`Next${step.shown ? ` ${step.shown}` : ""}: ${step.title || ""}`.trim());
-  if (fx) lines.push(`${timeOf(fx.time)} ${fx.title} · ${untilText(fx.mins)}`.trim());
-  const sig = lines.join("|");
+  if (step) lines.push({ text: `Next${step.shown ? ` ${step.shown}` : ""}: ${step.title || ""}`.trim() });
+  // A long title gives way, so the countdown is always readable.
+  if (fx) lines.push({ text: `${timeOf(fx.time)} ${fx.title || ""}`.trim(), when: ` · ${untilText(fx.mins)}` });
+  // The sooner of the two comes first, e.g. the 18:00 taxi before the ~19:00 station.
+  if (step?.at && fx) {
+    const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+    if (fx.mins < toMin(step.at) - toMin(hhmmNow(now))) lines.reverse();
+  }
+  const sig = JSON.stringify(lines);
   if (node.dataset.sig !== sig) {
     node.dataset.sig = sig;
-    node.replaceChildren(...lines.map((t) => el("span", { text: t })));
+    node.replaceChildren(
+      ...lines.map((l) =>
+        l.when
+          ? el("span", { class: "fxline" }, el("span", { class: "fxtitle", text: l.text }), el("span", { class: "fxwhen", text: l.when }))
+          : el("span", { text: l.text }),
+      ),
+    );
   }
   node.hidden = !lines.length;
 }
