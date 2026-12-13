@@ -39,8 +39,10 @@ export const DEFAULTS = {
   key: "",
 };
 
-const TIMEOUT_MS = 12000;
-const DEADLINE_MS = 25000;
+// A first reply took up to 10 s from a data centre in tests; mobile data in
+// Hong Kong adds to that, and a find_places round trip needs a second call.
+const TIMEOUT_MS = 20000;
+const DEADLINE_MS = 40000;
 const MAX_REQUESTS = 3;
 const HISTORY_MESSAGES = 6;
 

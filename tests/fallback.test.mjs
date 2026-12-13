@@ -147,3 +147,42 @@ test("prompt placeholders fill once, and Hong Kong time reads naturally", () => 
   assert.equal(hkTimeText(new Date("2026-12-15T04:30:00Z"), "Asia/Hong_Kong"), "Tuesday 15 December 2026, 12:30");
   assert.equal(cleanAnswer("<think>x</think> **Yes** [id] go"), "Yes go");
 });
+
+test("after a find_places round trip only the last round's text is shown", async () => {
+  let n = 0;
+  const out = await runTurn({
+    settings: ok,
+    system: "s",
+    question: "anything near?",
+    handlers: { find_places: async () => "[]", show_places: async () => "shown" },
+    fetchImpl: async () => {
+      n++;
+      return n === 1
+        ? reply({ content: "Let me check what's near you.", tool_calls: [{ id: "f1", type: "function", function: { name: "find_places", arguments: '{"near":"me"}' } }] })
+        : reply({ content: "Sing Heung Yuen is three minutes away.", tool_calls: [{ id: "s1", type: "function", function: { name: "show_places", arguments: '{"ids":"sing-heung-yuen"}' } }] });
+    },
+  });
+  assert.equal(n, 2);
+  assert.equal(out.text, "Sing Heung Yuen is three minutes away.");
+});
+
+test("a slow first reply still gets its second round inside the deadline", async () => {
+  let clock = 0;
+  let n = 0;
+  const out = await runTurn({
+    settings: ok,
+    system: "s",
+    question: "near?",
+    now: () => clock,
+    handlers: { find_places: async () => "[]" },
+    fetchImpl: async () => {
+      n++;
+      clock += 15000;
+      return n === 1
+        ? reply({ content: "", tool_calls: [{ id: "f1", type: "function", function: { name: "find_places", arguments: '{"near":"me"}' } }] })
+        : reply({ content: "Done." });
+    },
+  });
+  assert.equal(n, 2);
+  assert.equal(out.text, "Done.");
+});
