@@ -22,6 +22,8 @@ node scripts/make-bundle.mjs --places <places.json> --plan <plan.json> \
 
 `make-bundle` checks ids, coordinates and plan references before writing. Re-syncs reuse the same key, so phones keep working.
 
+`scripts/publish-data.sh <places.json> <plan.json> <private-link.txt> <agent-id> [share-url] [first-message]` rebuilds `data.enc`, commits and pushes it. `scripts/check-deploy.sh` shows whether Pages is on and how the last deploys went.
+
 ## Local checks
 
 ```sh
