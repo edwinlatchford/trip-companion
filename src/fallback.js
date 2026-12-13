@@ -44,6 +44,10 @@ export const DEFAULTS = {
 const TIMEOUT_MS = 20000;
 const DEADLINE_MS = 40000;
 const MAX_REQUESTS = 3;
+// Hosts answer 429 ("rate-limited upstream"), 502 or 503 now and then; one
+// retry after a short wait usually gets an answer.
+const RETRY_STATUSES = new Set([429, 502, 503]);
+const RETRY_WAIT_MS = 2000;
 const HISTORY_MESSAGES = 6;
 
 export function loadSettings(storage) {
@@ -157,9 +161,10 @@ export function buildBody(settings, messages, tools, extra = {}) {
 }
 
 export class BrainError extends Error {
-  constructor(kind, message) {
+  constructor(kind, message, status = 0) {
     super(message);
     this.kind = kind;
+    this.status = status;
   }
 }
 
@@ -210,13 +215,13 @@ export async function callModel(settings, body, { fetchImpl = fetch, timeoutMs =
   if (!res.ok) {
     const detail = errorText(json, raw);
     const s = res.status;
-    if (s === 401) throw new BrainError("key", `${host} refused the key (401). Check it in Backup brain settings.`);
-    if (s === 402) throw new BrainError("credit", `The ${host} account is out of credit (402).`);
-    if (s === 403) throw new BrainError("refused", `${host} said no (403)${detail ? `: ${detail}` : ""}.`);
+    if (s === 401) throw new BrainError("key", `${host} refused the key (401). Check it in Backup brain settings.`, s);
+    if (s === 402) throw new BrainError("credit", `The ${host} account is out of credit (402).`, s);
+    if (s === 403) throw new BrainError("refused", `${host} said no (403)${detail ? `: ${detail}` : ""}.`, s);
     if (s === 404 || s === 400)
-      throw new BrainError("request", `${host} didn't accept the request (${s})${detail ? `: ${detail}` : ""}. Check the model name.`);
-    if (s === 429) throw new BrainError("busy", `${host} is busy (429). Try again in a moment.`);
-    throw new BrainError("server", `${host} had a problem (${s})${detail ? `: ${detail}` : ""}.`);
+      throw new BrainError("request", `${host} didn't accept the request (${s})${detail ? `: ${detail}` : ""}. Check the model name.`, s);
+    if (s === 429) throw new BrainError("busy", `${host} is busy (429). Try again in a moment.`, s);
+    throw new BrainError("server", `${host} had a problem (${s})${detail ? `: ${detail}` : ""}.`, s);
   }
   if (json?.error) throw new BrainError("server", `${host}: ${errorText(json, raw)}`);
   const message = json?.choices?.[0]?.message;
@@ -256,18 +261,32 @@ export async function runTurn({
   timeoutMs = TIMEOUT_MS,
   deadlineMs = DEADLINE_MS,
   now = () => Date.now(),
+  wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 }) {
   const started = now();
   const messages = [{ role: "system", content: system }, ...history.slice(-HISTORY_MESSAGES), { role: "user", content: question }];
   let lastText = "";
   let meta = { model: "", provider: "" };
   for (let request = 1; request <= MAX_REQUESTS; request++) {
-    const left = deadlineMs - (now() - started);
-    if (left < 2000) break;
-    const reply = await callModel(settings, buildBody(settings, messages, tools), {
-      fetchImpl,
-      timeoutMs: Math.min(timeoutMs, left),
-    });
+    if (deadlineMs - (now() - started) < 2000) break;
+    const body = buildBody(settings, messages, tools);
+    let reply = null;
+    for (let attempt = 0; !reply; attempt++) {
+      try {
+        reply = await callModel(settings, body, {
+          fetchImpl,
+          timeoutMs: Math.min(timeoutMs, deadlineMs - (now() - started)),
+        });
+      } catch (err) {
+        const retry =
+          attempt === 0 &&
+          err instanceof BrainError &&
+          RETRY_STATUSES.has(err.status) &&
+          deadlineMs - (now() - started) - RETRY_WAIT_MS >= 3000;
+        if (!retry) throw err;
+        await wait(RETRY_WAIT_MS);
+      }
+    }
     meta = { model: reply.model, provider: reply.provider };
     const msg = reply.message;
     const text = cleanAnswer(msg.content);

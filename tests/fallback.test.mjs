@@ -186,3 +186,49 @@ test("a slow first reply still gets its second round inside the deadline", async
   assert.equal(n, 2);
   assert.equal(out.text, "Done.");
 });
+
+test("one retry after a 429, 502 or 503, never after a 401", async () => {
+  for (const code of [429, 502, 503]) {
+    let n = 0;
+    let waited = 0;
+    const out = await runTurn({
+      settings: ok,
+      system: "s",
+      question: "q",
+      wait: async (ms) => { waited += ms; },
+      fetchImpl: async () => (++n === 1 ? status(code) : reply({ content: "Answer." })),
+    });
+    assert.equal(n, 2, `status ${code}`);
+    assert.equal(waited, 2000);
+    assert.equal(out.text, "Answer.");
+  }
+  let n = 0;
+  await assert.rejects(
+    runTurn({ settings: ok, system: "s", question: "q", wait: async () => {}, fetchImpl: async () => (n++, status(429)) }),
+    /busy \(429\)/,
+  );
+  assert.equal(n, 2, "only one retry");
+  n = 0;
+  await assert.rejects(
+    runTurn({ settings: ok, system: "s", question: "q", wait: async () => {}, fetchImpl: async () => (n++, status(401)) }),
+    /refused the key/,
+  );
+  assert.equal(n, 1, "no retry on 401");
+});
+
+test("no retry when the question's time is nearly up", async () => {
+  let clock = 0;
+  let n = 0;
+  await assert.rejects(
+    runTurn({
+      settings: ok,
+      system: "s",
+      question: "q",
+      now: () => clock,
+      wait: async (ms) => { clock += ms; },
+      fetchImpl: async () => { n++; clock += 36000; return status(503); },
+    }),
+    /had a problem \(503\)/,
+  );
+  assert.equal(n, 1);
+});
