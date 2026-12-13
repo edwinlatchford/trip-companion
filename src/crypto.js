@@ -100,11 +100,25 @@ export function loadCachedData() {
 
 export async function loadBundle(keyText) {
   let fresh = null;
+  // With a copy already on the phone, a connection that hangs before it
+  // answers shouldn't keep the page shut. Only the wait for an answer is
+  // timed, never a slow download.
+  let hasCopy = false;
   try {
-    const res = await fetch("data.enc", { cache: "no-store" });
+    hasCopy = localStorage.getItem(DATA_STORE) != null;
+  } catch {
+    hasCopy = false;
+  }
+  const ctrl = new AbortController();
+  const timer = hasCopy ? setTimeout(() => ctrl.abort(), 8000) : null;
+  try {
+    const res = await fetch("data.enc", { cache: "no-store", signal: ctrl.signal });
+    clearTimeout(timer);
     if (res.ok) fresh = new Uint8Array(await res.arrayBuffer());
   } catch {
     fresh = null;
+  } finally {
+    clearTimeout(timer);
   }
   if (fresh) {
     try {
