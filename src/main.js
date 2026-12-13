@@ -180,19 +180,24 @@ function tickClock() {
   }
 }
 
-// "Next: 15:45 Peak Tram" from today's plan, in the trip's time zone.
+// A strip pinned above the chat, so talking never pushes the plan out of
+// sight: the next step and the next fixed point with its countdown. Tapping
+// it opens Now.
 function updateNext(now = new Date()) {
   const node = $("#next");
   if (!node) return;
-  const days = bundle?.plan?.days || [];
-  const today = days.find((d) => d.date === localDateKey(now));
-  if (!today) {
-    node.textContent = "";
-    return;
+  const nn = bundle ? nowAndNext(now) : null;
+  const fx = bundle ? upcomingFixed(now)[0] : null;
+  const lines = [];
+  const step = nn && nn.state === "during" ? nn.next[0] : null;
+  if (step) lines.push(`Next${step.at ? ` ${step.at}` : ""}: ${step.title || ""}`.trim());
+  if (fx) lines.push(`${timeOf(fx.time)} ${fx.title} · ${untilText(fx.mins)}`.trim());
+  const sig = lines.join("|");
+  if (node.dataset.sig !== sig) {
+    node.dataset.sig = sig;
+    node.replaceChildren(...lines.map((t) => el("span", { text: t })));
   }
-  const hhmm = fmt({ hour: "2-digit", minute: "2-digit", hour12: false }).format(now);
-  const upcoming = (today.steps || []).find((st) => /^\d{1,2}:\d{2}$/.test(st.time || "") && st.time.padStart(5, "0") >= hhmm);
-  node.textContent = upcoming ? `Next: ${upcoming.time} ${upcoming.title || ""}`.trim() : "";
+  node.hidden = !lines.length;
 }
 
 // ---------------------------------------------------------------- now and next
@@ -1008,6 +1013,8 @@ async function checkReach() {
     );
     const blocked = res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400);
     region = { ok: !blocked, t: Date.now() };
+    // ElevenLabs' own page is blocked in the same places, so hide it then.
+    if (bundle?.share_url) $("#other").hidden = blocked;
   } catch {
     region = { ok: null, t: Date.now() };
   } finally {
@@ -1624,6 +1631,7 @@ function showLock(text, askLink = false) {
 }
 
 function wire() {
+  $("#next").addEventListener("click", () => switchView("now"));
   $("#fb-open").addEventListener("click", () => toggleBrainPanel());
   $("#lock-form").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -1706,7 +1714,7 @@ async function main() {
     other.replaceChildren(
       "Backup: ",
       el("a", { href: bundle.share_url, target: "_blank", rel: "noopener" }, "ElevenLabs' voice-only page"),
-      ". No cards or maps there, and like Talk it probably won't open on a Hong Kong connection.",
+      ", no cards. Likely blocked in Hong Kong too.",
     );
     other.hidden = false;
   }
