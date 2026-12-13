@@ -3,7 +3,12 @@
 //
 // node scripts/make-bundle.mjs --places <places.json> --plan <plan.json> \
 //   --link-file <private-link.txt> --agent-id <id> [--share-url <url>] \
-//   [--first-message <text>] [--out data.enc]
+//   [--first-message <text>] [--knowledge <knowledge.md>] \
+//   [--fb-prompt <fallback-prompt.txt> --fb-tools <fallback-tools.json>] [--out data.enc]
+//
+// The knowledge document, prompt template and tool list are for the backup
+// brain (src/fallback.js). They go only into the encrypted bundle, because
+// they hold names and bookings.
 //
 // The key is read from the link file (the part after #k=) and never printed.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -65,6 +70,29 @@ if (problems.length) {
   if (!opt.force) fail(`${problems.length} problem(s); fix them or pass --force`);
 }
 
+function optFile(name) {
+  const v = opt[name];
+  if (v === undefined) return "";
+  if (v === true) fail(`--${name} needs a file`);
+  return readFileSync(v, "utf8");
+}
+const knowledge = optFile("knowledge");
+const fbPrompt = optFile("fb-prompt");
+const fbToolsText = optFile("fb-tools");
+let fbTools = [];
+if (fbToolsText) {
+  try {
+    fbTools = JSON.parse(fbToolsText);
+  } catch (e) {
+    fail(`--fb-tools is not JSON: ${e.message}`);
+  }
+  const names = Array.isArray(fbTools) ? fbTools.map((t) => t?.type === "function" && t.function?.name) : [];
+  if (!names.length || names.some((n) => !n)) fail("--fb-tools must be an array of OpenAI function tools");
+}
+if (fbPrompt && !fbPrompt.includes("{{knowledge}}")) fail("--fb-prompt has no {{knowledge}} placeholder");
+if (fbPrompt && !knowledge) fail("--fb-prompt needs --knowledge too");
+if (Boolean(fbPrompt) !== Boolean(fbToolsText)) fail("pass --fb-prompt and --fb-tools together");
+
 const link = readFileSync(opt["link-file"], "utf8").trim();
 const m = link.match(/#k=([A-Za-z0-9_-]+)/);
 if (!m) fail("no #k= key found in the link file");
@@ -80,6 +108,9 @@ const bundle = {
   share_url: opt["share-url"] && opt["share-url"] !== true ? String(opt["share-url"]) : "",
   first_message: opt["first-message"] && opt["first-message"] !== true ? String(opt["first-message"]) : "",
   synced_at: plan.synced_at || new Date().toISOString(),
+  knowledge,
+  fb_prompt: fbPrompt,
+  fb_tools: fbTools,
 };
 
 const iv = randomBytes(12);
@@ -89,5 +120,5 @@ const tag = cipher.getAuthTag();
 const outPath = resolve(opt.out && opt.out !== true ? opt.out : "data.enc");
 writeFileSync(outPath, Buffer.concat([iv, body, tag]));
 console.log(
-  `make-bundle: wrote ${outPath} (${places.length} places, ${plan.days.length} days, agent ${bundle.agent_id ? "set" : "empty"}, share link ${bundle.share_url ? "set" : "empty"})`,
+  `make-bundle: wrote ${outPath} (${places.length} places, ${plan.days.length} days, agent ${bundle.agent_id ? "set" : "empty"}, share link ${bundle.share_url ? "set" : "empty"}, knowledge ${knowledge.length} chars, backup brain ${fbPrompt ? `${fbTools.length} tools` : "off"})`,
 );

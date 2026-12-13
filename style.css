@@ -88,6 +88,23 @@ main { flex: 1; position: relative; min-height: 0; }
 .next { font-size: 14px; color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .link { border: 0; background: none; color: var(--muted); font-size: 13px; padding: 2px 0 6px; text-decoration: underline; }
 .log { display: flex; flex-direction: column; gap: 10px; }
+.logbtns { display: flex; gap: 14px; flex-shrink: 0; }
+.logbtns .link[hidden] { display: none; }
+.msg .via { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); }
+.fbpanel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 4px 0 14px; display: flex; flex-direction: column; gap: 10px; }
+.fbpanel[hidden] { display: none; }
+.fbpanel h2 { margin: 0; font-size: 18px; }
+.fbpanel .note { margin: 0; font-size: 14px; color: var(--muted); }
+.fbcheck { display: flex; gap: 10px; align-items: center; font-size: 16px; min-height: 32px; }
+.fbcheck input { width: 22px; height: 22px; accent-color: var(--accent); }
+.fbfield { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.fbfield input, .fbselect { font-size: 16px; color: var(--ink); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); min-width: 0; }
+.fbactions { display: flex; gap: 10px; }
+.fbbtn { flex: 1; min-height: 44px; border: 0; border-radius: 12px; background: var(--chip); font-weight: 600; }
+.fbbtn:disabled { opacity: .5; }
+.fbresult { margin: 0; font-size: 14px; }
+.fbresult.ok { color: var(--ok); }
+.fbresult.warn { color: var(--warn); }
 .empty { color: var(--muted); text-align: center; margin-top: 18vh; }
 .empty .hint { font-size: 15px; margin-top: 8px; }
 .msg { max-width: 88%; }

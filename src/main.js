@@ -16,6 +16,20 @@ import {
   searchPhrase,
 } from "./catalog.js";
 import { takeKey, loadBundle, saveKeyFrom } from "./crypto.js";
+import {
+  PRESETS,
+  loadSettings,
+  saveSettings,
+  hasKey,
+  settingsProblem,
+  fillPrompt,
+  hkTimeText,
+  runTurn,
+  testSettings,
+  unlockSpeech,
+  speak,
+  stopSpeaking,
+} from "./fallback.js";
 
 // ---------------------------------------------------------------- state
 
@@ -66,6 +80,13 @@ let nowSig = "";
 
 const REGION_LINE =
   "The talking companion doesn't work on this connection. On Wi-Fi, try mobile data instead. Now, Plan and Places work either way.";
+const REGION_LINE_BRAIN =
+  "The talking companion doesn't work on this connection. Type or dictate below and the backup brain answers.";
+
+// Backup brain (src/fallback.js): settings live on the phone, history only
+// in memory.
+let fb = loadSettings(window.localStorage);
+let fbHistory = [];
 const VIEWS = ["now", "talk", "plan", "places"];
 
 const $ = (sel) => document.querySelector(sel);
@@ -547,7 +568,12 @@ function saveLog() {
 
 function renderEntry(entry) {
   if (entry.type === "msg") {
-    return el("div", { class: `msg ${entry.role}` }, el("p", { text: entry.text }));
+    return el(
+      "div",
+      { class: `msg ${entry.role}${entry.via === "brain" ? " brain" : ""}` },
+      el("p", { text: entry.text }),
+      entry.via === "brain" ? el("span", { class: "via", text: "Backup brain" }) : null,
+    );
   }
   if (entry.type === "cards") {
     const found = (entry.ids || []).map((id) => placeById.get(id)).filter(Boolean);
@@ -669,6 +695,171 @@ const clientTools = {
     return "shown";
   },
 };
+
+// ---------------------------------------------------------------- backup brain
+
+let brainBusy = false;
+
+// On only when the bundle carries the brain's prompt and tools and this
+// phone has a key. Otherwise the page behaves exactly as without it.
+function brainOn() {
+  return Boolean(bundle?.fb_prompt && Array.isArray(bundle?.fb_tools) && bundle.fb_tools.length && hasKey(fb));
+}
+
+async function askBrain(text) {
+  brainBusy = true;
+  setStatus("Asking the backup brain…");
+  // Cards wait until the answer is on screen, so they sit under it.
+  const pending = [];
+  const handlers = {
+    find_places: clientTools.find_places,
+    show_places: async (params) => {
+      const { found, text: result } = showPlaces(places, params?.ids ?? "");
+      if (found.length) {
+        pending.push({ type: "cards", ids: found.map((p) => p.id), headline: String(params?.headline || "").trim() });
+      }
+      return result;
+    },
+    show_map_search: async (params) => {
+      const query = String(params?.query || "").trim();
+      if (!query) return "No search phrase given.";
+      pending.push({ type: "search", query, at: searchCentre() });
+      return "shown";
+    },
+  };
+  try {
+    const here = await hereText(1200);
+    const past = log.filter((e) => e.type === "msg");
+    if (past.length && past[past.length - 1].role === "user") past.pop();
+    const system = fillPrompt(bundle.fb_prompt, {
+      hk_time: hkTimeText(new Date(), tz),
+      here: here || "unknown",
+      recap: recapFrom(past),
+      knowledge: bundle.knowledge || "",
+    });
+    const out = await runTurn({ settings: fb, system, history: fbHistory, question: text, tools: bundle.fb_tools, handlers });
+    if (out.text) addEntry({ type: "msg", role: "agent", text: out.text, via: "brain" });
+    for (const entry of pending) addEntry(entry);
+    if (!out.text && !pending.length) addEntry({ type: "sys", text: "The backup brain had no answer. Try asking another way." });
+    if (out.text && fb.speak) speak(out.text);
+    fbHistory = [...fbHistory, { role: "user", content: text }, { role: "assistant", content: out.text || "(showed it on screen)" }].slice(-6);
+    setStatus("", "");
+    return true;
+  } catch (err) {
+    for (const entry of pending) addEntry(entry);
+    const msg = String(err?.message || "The backup brain couldn't answer.");
+    setStatus(msg, "warn");
+    addEntry({ type: "sys", text: `Backup brain: ${msg}` });
+    localAnswer(text, "brain");
+    return false;
+  } finally {
+    brainBusy = false;
+  }
+}
+
+function renderBrainPanel() {
+  const box = $("#fb-panel");
+  const save = () => saveSettings(window.localStorage, fb);
+  const result = el("p", { class: "fbresult", role: "status" });
+  const state = el("p", { class: "note" });
+  const showState = () => {
+    const problem = settingsProblem(fb);
+    state.textContent = problem
+      ? problem
+      : fb.always
+        ? "On: every typed question goes to the backup brain."
+        : "Ready: it answers typed questions when the companion is blocked or can't connect.";
+  };
+  const check = (label, prop) => {
+    const input = el("input", { type: "checkbox" });
+    input.checked = Boolean(fb[prop]);
+    input.addEventListener("change", () => {
+      fb[prop] = input.checked;
+      save();
+      showState();
+    });
+    return el("label", { class: "fbcheck" }, input, el("span", { text: label }));
+  };
+  const field = (label, prop, attrs = {}) => {
+    const input = el("input", { autocapitalize: "off", autocorrect: "off", spellcheck: "false", autocomplete: "off", ...attrs });
+    input.value = fb[prop] || "";
+    input.addEventListener("change", () => {
+      fb[prop] = input.value.trim();
+      save();
+      showState();
+      syncPreset();
+    });
+    return [el("label", { class: "fbfield" }, el("span", { text: label }), input), input];
+  };
+  const [keyRow] = field("Key", "key", { type: "password", placeholder: "Paste the key" });
+  const [modelRow, modelInput] = field("Model", "model", { type: "text" });
+  const [urlRow, urlInput] = field("Address", "url", { type: "url" });
+  const preset = el(
+    "select",
+    { class: "fbselect" },
+    PRESETS.map((p) => el("option", { value: p.id, text: p.label })),
+    el("option", { value: "other", text: "Other" }),
+  );
+  const syncPreset = () => {
+    preset.value = (PRESETS.find((p) => p.url === fb.url) || { id: "other" }).id;
+  };
+  syncPreset();
+  preset.addEventListener("change", () => {
+    const p = PRESETS.find((x) => x.id === preset.value);
+    if (!p) return;
+    fb.url = p.url;
+    fb.model = p.model;
+    urlInput.value = p.url;
+    modelInput.value = p.model;
+    save();
+    showState();
+  });
+  const test = el("button", { type: "button", class: "fbbtn", text: "Test" });
+  test.addEventListener("click", async () => {
+    if (fb.speak) unlockSpeech();
+    test.disabled = true;
+    result.className = "fbresult";
+    result.textContent = "Testing…";
+    try {
+      const r = await testSettings(fb);
+      result.className = "fbresult ok";
+      result.textContent = `Works: answered in ${(r.ms / 1000).toFixed(1)} s by ${r.model}${r.provider ? ` via ${r.provider}` : ""}.`;
+    } catch (err) {
+      result.className = "fbresult warn";
+      result.textContent = String(err?.message || err);
+    } finally {
+      test.disabled = false;
+    }
+  });
+  const done = el("button", { type: "button", class: "fbbtn", text: "Done" });
+  done.addEventListener("click", () => toggleBrainPanel(false));
+  box.replaceChildren(
+    el("h2", { text: "Backup brain" }),
+    el("p", {
+      class: "note",
+      text: "For Hong Kong, where the talking companion may not connect: typed questions go to an open model with your guide instead. It switches itself on when the companion is blocked, once a key is saved.",
+    }),
+    keyRow,
+    check("Use it for every typed question", "always"),
+    check("Read answers aloud", "speak"),
+    el("label", { class: "fbfield" }, el("span", { text: "Service" }), preset),
+    modelRow,
+    urlRow,
+    check("Only providers that don't keep data (OpenRouter)", "privacy"),
+    state,
+    el("div", { class: "fbactions" }, test, done),
+    result,
+  );
+  showState();
+}
+
+function toggleBrainPanel(open) {
+  const box = $("#fb-panel");
+  const show = open ?? box.hidden;
+  if (show) renderBrainPanel();
+  box.hidden = !show;
+  if (show) box.scrollIntoView({ block: "start" });
+}
 
 // ---------------------------------------------------------------- session
 
@@ -835,10 +1026,11 @@ async function micGranted() {
 }
 
 const LOCAL_LEAD = {
-  region: "The companion can't be reached on this connection. From your guide:",
+  region: "From your guide:",
   offline: "No connection. From your guide:",
   setup: "The companion isn't set up yet. From your guide:",
   failed: "Couldn't reach the companion. From your guide:",
+  brain: "From your guide instead:",
 };
 
 const STOP = new Set(
@@ -959,8 +1151,8 @@ async function startVoice() {
   if (reach === false) {
     starting = false;
     updateButtons();
-    setStatus(REGION_LINE, "warn");
-    if (!log.length) switchView("now");
+    setStatus(brainOn() ? REGION_LINE_BRAIN : REGION_LINE, "warn");
+    if (!log.length && !brainOn()) switchView("now");
     return;
   }
   let session = null;
@@ -1024,7 +1216,9 @@ function tellWhereWhenKnown(token) {
 }
 
 async function startText(firstText) {
+  if (brainOn() && fb.always) return askBrain(firstText);
   if (!bundle?.agent_id) {
+    if (brainOn()) return askBrain(firstText);
     localAnswer(firstText, "setup");
     return false;
   }
@@ -1040,6 +1234,10 @@ async function startText(firstText) {
   if (reach === false) {
     starting = false;
     updateButtons();
+    if (brainOn()) {
+      setStatus(REGION_LINE_BRAIN, "warn");
+      return askBrain(firstText);
+    }
     setStatus(REGION_LINE, "warn");
     localAnswer(firstText, "region");
     return false;
@@ -1069,7 +1267,8 @@ async function startText(firstText) {
     starting = false;
     if (DEBUG) console.warn("[companion] text session failed", err);
     updateButtons();
-    setStatus("Couldn't reach the companion. The answer below is from your guide.", "warn");
+    if (brainOn()) return askBrain(firstText);
+    setStatus("", "");
     localAnswer(firstText, "failed");
     return false;
   }
@@ -1101,6 +1300,7 @@ async function endSession(reason) {
 
 async function onTalk() {
   if (starting) return;
+  stopSpeaking();
   if (live() && convKind === "voice") {
     await endSession("user");
     return;
@@ -1124,7 +1324,9 @@ async function onAsk(ev) {
   ev.preventDefault();
   const input = $("#text");
   const text = input.value.trim();
-  if (!text || starting) return;
+  if (!text || starting || brainBusy) return;
+  stopSpeaking();
+  if (fb.speak && brainOn()) unlockSpeech();
   input.value = "";
   switchView("talk");
   lastTypedText = text;
@@ -1422,6 +1624,7 @@ function showLock(text, askLink = false) {
 }
 
 function wire() {
+  $("#fb-open").addEventListener("click", () => toggleBrainPanel());
   $("#lock-form").addEventListener("submit", (e) => {
     e.preventDefault();
     if (saveKeyFrom($("#lock-link").value)) {
@@ -1456,6 +1659,8 @@ function wire() {
     }
     clearArmed = false;
     $("#clear").textContent = "Clear chat";
+    fbHistory = [];
+    stopSpeaking();
     log = [];
     saveLog();
     renderLog();
@@ -1495,6 +1700,7 @@ async function main() {
   document.body.classList.remove("locked");
   $("#lock").hidden = true;
 
+  $("#fb-open").hidden = !bundle.fb_prompt;
   if (bundle.share_url) {
     const other = $("#other");
     other.replaceChildren(
