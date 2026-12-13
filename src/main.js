@@ -132,6 +132,22 @@ function tickClock() {
   const now = new Date();
   $("#time").textContent = fmt({ hour: "2-digit", minute: "2-digit", hour12: false }).format(now);
   $("#date").textContent = fmt({ weekday: "short", day: "numeric", month: "short" }).format(now);
+  updateNext(now);
+}
+
+// "Next: 15:45 Peak Tram" from today's plan, in the trip's time zone.
+function updateNext(now = new Date()) {
+  const node = $("#next");
+  if (!node) return;
+  const days = bundle?.plan?.days || [];
+  const today = days.find((d) => d.date === localDateKey(now));
+  if (!today) {
+    node.textContent = "";
+    return;
+  }
+  const hhmm = fmt({ hour: "2-digit", minute: "2-digit", hour12: false }).format(now);
+  const upcoming = (today.steps || []).find((st) => /^\d{1,2}:\d{2}$/.test(st.time || "") && st.time.padStart(5, "0") >= hhmm);
+  node.textContent = upcoming ? `Next: ${upcoming.time} ${upcoming.title || ""}`.trim() : "";
 }
 
 // ---------------------------------------------------------------- location
@@ -974,6 +990,7 @@ async function main() {
   }
   bundle = result.bundle;
   tz = bundle.tz || tz;
+  updateNext();
   places = Array.isArray(bundle.places) ? bundle.places : [];
   placeById = new Map(places.map((p) => [p.id, p]));
   tickClock();

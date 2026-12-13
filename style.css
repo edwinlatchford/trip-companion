@@ -84,7 +84,8 @@ main { flex: 1; position: relative; min-height: 0; }
 .view { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 16px 20px; }
 .view[hidden] { display: none; }
 
-.logtools { display: flex; justify-content: flex-end; min-height: 20px; }
+.logtools { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; min-height: 20px; }
+.next { font-size: 14px; color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .link { border: 0; background: none; color: var(--muted); font-size: 13px; padding: 2px 0 6px; text-decoration: underline; }
 .log { display: flex; flex-direction: column; gap: 10px; }
 .empty { color: var(--muted); text-align: center; margin-top: 18vh; }
