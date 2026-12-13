@@ -44,6 +44,7 @@ const init = events.find((e) => e.type === "conversation_initiation_client_data"
 check("text session asks for text_only", init?.conversation_config_override?.conversation?.text_only === true, JSON.stringify(init?.conversation_config_override?.conversation));
 check("dynamic variables sent", init?.dynamic_variables && "here" in init.dynamic_variables && "recap" in init.dynamic_variables, JSON.stringify(init?.dynamic_variables));
 check("updates sent as none when empty", init?.dynamic_variables?.updates === "none", init?.dynamic_variables?.updates);
+check("no updates line when there are none", !events.some((e) => e.type === "contextual_update"));
 check("typed text sent", events.some((e) => e.type === "user_message" && e.text === "Any shops near me?"));
 const r1 = events.find((e) => e.type === "client_tool_result" && e.tool_call_id === "call_1");
 check("find_places answered", r1 && !r1.is_error && JSON.parse(r1.result).places[0].id === "pmq", r1?.result?.slice(0, 140));
@@ -72,6 +73,9 @@ await page.waitForFunction(() => document.querySelectorAll("#log .cards").length
 const voiceInit = events.slice(before).find((e) => e.type === "conversation_initiation_client_data");
 check("voice session is not text-only", voiceInit && voiceInit.conversation_config_override?.conversation?.text_only !== true);
 check("updates carried into the new session", voiceInit?.dynamic_variables?.updates === "Avoca booked Wed 21:00", voiceInit?.dynamic_variables?.updates);
+const voiceInitAt = events.indexOf(voiceInit);
+const startLine = events.slice(voiceInitAt).find((e) => e.type === "contextual_update");
+check("voice session gets the updates line on connect", startLine?.text === "The travellers just changed their own updates, which are newer than the guide. Now: Avoca booked Wed 21:00", startLine?.text);
 check("recap carried into the new session", voiceInit && voiceInit.dynamic_variables.recap.includes("Any shops near me"), voiceInit?.dynamic_variables?.recap);
 check("microphone audio reached the agent", events.slice(before).some((e) => e.type === "audio"));
 const userVoice = await page.$$eval(".msg.user p", (p) => p.map((x) => x.textContent));
@@ -90,6 +94,16 @@ check("a live session hears changed updates", Boolean(ctxUpdate), ctxUpdate?.tex
 await page.click("#talk");
 await page.waitForTimeout(500);
 check("end returns to Talk", (await page.textContent("#talk")) === "Talk" && !(await page.isEnabled("#mute")));
+
+// A new typed conversation: the updates line goes before the question.
+const beforeTyped = events.length;
+await page.fill("#text", "Where to tonight?");
+await page.click("#ask button");
+await page.waitForTimeout(2500);
+const typed = events.slice(beforeTyped);
+const iLine = typed.findIndex((e) => e.type === "contextual_update" && /Chairman: no table/.test(e.text || ""));
+const iAsk = typed.findIndex((e) => e.type === "user_message" && e.text === "Where to tonight?");
+check("typed session sends the updates line before the question", iLine >= 0 && iAsk > iLine, `line ${iLine}, question ${iAsk}`);
 check("no page errors", errors.length === 0, errors.join(" | ").slice(0, 300));
 
 await browser.close();

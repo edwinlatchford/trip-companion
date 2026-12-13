@@ -811,15 +811,29 @@ function updatesText() {
   return loadUpdates().trim().slice(0, UPDATES_MAX) || "none";
 }
 
+function updatesLine() {
+  return `The travellers just changed their own updates, which are newer than the guide. Now: ${updatesText()}`;
+}
+
 // A conversation already running only saw the old text at its start.
 function tellUpdates() {
   if (!live()) return false;
   try {
-    conv.sendContextualUpdate(`The travellers just changed their own updates, which are newer than the guide. Now: ${updatesText()}`);
+    conv.sendContextualUpdate(updatesLine());
     return true;
   } catch {
     return false;
   }
+}
+
+// The model follows a contextual update far better than the {{updates}}
+// variable (agent thread's tests), so each new conversation also gets the
+// updates this way, once, before anything else is said.
+function sendStartUpdates(session) {
+  if (updatesText() === "none") return;
+  try {
+    session.sendContextualUpdate(updatesLine());
+  } catch {}
 }
 
 function renderUpdatesPanel() {
@@ -1322,6 +1336,7 @@ async function startVoice() {
   }
   conv = session;
   convKind = "voice";
+  sendStartUpdates(session);
   mode = "listening";
   startIdleWatch();
   updateButtons();
@@ -1385,6 +1400,7 @@ async function startText(firstText) {
     }
     conv = session;
     convKind = "text";
+    sendStartUpdates(session);
     startIdleWatch();
     updateButtons();
     setStatus("Connected. Type away.", "ok");
