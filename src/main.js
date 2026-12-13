@@ -12,6 +12,8 @@ import {
   LONG_WALK_MINUTES,
   haversineMeters,
   recapFrom,
+  placeHasTag,
+  searchPhrase,
 } from "./catalog.js";
 import { takeKey, loadBundle, saveKeyFrom } from "./crypto.js";
 
@@ -443,7 +445,21 @@ async function hereText(waitMs) {
 
 // ---------------------------------------------------------------- maps links
 
-function mapsSearchUrl(query) {
+// Where a Maps search should centre: the phone's position when it has a
+// recent fix in Hong Kong. Otherwise Maps uses its own idea of where the
+// phone is, which on a travel eSIM can be another country.
+const SEARCH_FIX_MAX_AGE_MS = 600000;
+function searchCentre() {
+  if (!lastFix || Date.now() - lastFix.t > SEARCH_FIX_MAX_AGE_MS) return null;
+  const np = nearestPlace(places, lastFix);
+  if (!np.place || np.meters > FAR_METERS) return null;
+  return { lat: Number(lastFix.lat.toFixed(5)), lng: Number(lastFix.lng.toFixed(5)) };
+}
+
+function mapsSearchUrl(query, at) {
+  if (at && Number.isFinite(at.lat) && Number.isFinite(at.lng)) {
+    return `https://www.google.com/maps/search/${encodeURIComponent(query)}/@${at.lat},${at.lng},16z`;
+  }
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
@@ -495,7 +511,7 @@ function card(place, opts = {}) {
   );
 }
 
-function searchCard(query) {
+function searchCard(query, at) {
   return el(
     "article",
     { class: "card search" },
@@ -504,7 +520,7 @@ function searchCard(query) {
     el(
       "div",
       { class: "actions" },
-      el("a", { class: "btn", href: mapsSearchUrl(query), target: "_blank", rel: "noopener" }, "Search in Maps"),
+      el("a", { class: "btn", href: mapsSearchUrl(query, at), target: "_blank", rel: "noopener" }, "Search in Maps"),
     ),
   );
 }
@@ -544,7 +560,7 @@ function renderEntry(entry) {
     );
   }
   if (entry.type === "search") {
-    return el("div", { class: "cards" }, searchCard(entry.query));
+    return el("div", { class: "cards" }, searchCard(entry.query, entry.at));
   }
   if (entry.type === "sys") {
     return el("p", { class: "sys", text: entry.text });
@@ -649,7 +665,7 @@ const clientTools = {
     bump();
     const query = String(params?.query || "").trim();
     if (!query) return "No search phrase given.";
-    addEntry({ type: "search", query });
+    addEntry({ type: "search", query, at: searchCentre() });
     return "shown";
   },
 };
@@ -900,7 +916,7 @@ function localAnswer(text, why) {
   let headline = "";
   if (!m.ids.length && (m.kind || m.tag) && !(m.rain && any)) {
     ids = rankIds(
-      places.filter((p) => (!m.kind || p.kind === m.kind) && (!m.tag || (p.tags || []).includes(m.tag))).map((p) => p.id),
+      places.filter((p) => (!m.kind || p.kind === m.kind) && placeHasTag(p, m.tag)).map((p) => p.id),
     ).filter((id) => !shown.has(id));
     const what = [m.tag ? tagLabel(m.tag) : "", m.kind ? kindLabel(m.kind).toLowerCase() : "places"].filter(Boolean).join(" ");
     const np = fixIsFresh() ? nearestPlace(places, lastFix) : null;
@@ -912,11 +928,11 @@ function localAnswer(text, why) {
   }
   if (!any) {
     addEntry({ type: "sys", text: "Nothing in your guide matches that. A Maps search instead:" });
-    addEntry({ type: "search", query: text });
+    addEntry({ type: "search", query: searchPhrase(text), at: searchCentre() });
   } else if (!m.ids.length && !fixedHits.length && !m.tag && !m.next) {
     // Matched only a kind of place ("buy", "coffee"): the guide may not have
     // what they want, so offer Maps too.
-    addEntry({ type: "search", query: text });
+    addEntry({ type: "search", query: searchPhrase(text), at: searchCentre() });
   }
 }
 
@@ -1282,7 +1298,7 @@ function chipRow(items, current, onPick) {
 
 async function renderNearMe(box) {
   const kinds = KIND_ORDER.filter((k) => !["hotel", "transport"].includes(k) && places.some((p) => p.kind === k));
-  const tags = ["bourdain", "cash_only", "rain_ok", "view", "michelin"].filter((tg) => places.some((p) => (p.tags || []).includes(tg)));
+  const tags = ["bourdain", "cash_only", "rain_ok", "view", "michelin"].filter((tg) => places.some((p) => placeHasTag(p, tg)));
   box.append(chipRow([["", "All"], ...kinds.map((k) => [k, kindLabel(k)])], nearKind, (v) => ((nearKind = v), renderPlaces())));
   if (tags.length) box.append(chipRow(tags.map((tg) => [tg, tagLabel(tg)]), nearTag, (v) => ((nearTag = v), renderPlaces())));
   const select = el(

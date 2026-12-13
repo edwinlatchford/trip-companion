@@ -169,6 +169,16 @@ function normaliseTag(tag) {
   return normalise(tag).replace(/\s+/g, "_");
 }
 
+// A tag also covers its narrower tags: "michelin" includes Bib Gourmand.
+const TAG_FAMILY = { michelin: ["michelin", "bib_gourmand"] };
+
+export function placeHasTag(place, tag) {
+  const t = tag ? normaliseTag(tag) : "";
+  if (!t) return true;
+  const want = TAG_FAMILY[t] || [t];
+  return Array.isArray(place?.tags) && place.tags.some((x) => want.includes(normaliseTag(x)));
+}
+
 export async function findPlaces(places, args = {}, getPosition) {
   const near = String(args?.near ?? "").trim() || "me";
   const kind = args?.kind ? normaliseKind(args.kind) : "";
@@ -214,7 +224,7 @@ export async function findPlaces(places, args = {}, getPosition) {
     if (!hasCoords(p)) continue;
     if (originPlace && p.id === originPlace.id) continue;
     if (kind && normaliseKind(p.kind) !== kind) continue;
-    if (tag && !(Array.isArray(p.tags) && p.tags.map(normaliseTag).includes(tag))) continue;
+    if (tag && !placeHasTag(p, tag)) continue;
     const meters = haversineMeters(origin, { lat: Number(p.lat), lng: Number(p.lng) });
     const sameSide = !userSide || !p.side || p.side === userSide;
     rows.push({ p, meters, sameSide });
@@ -325,7 +335,7 @@ const TAG_WORDS = {
   cash_only: ["cash", "card", "cards"],
   rain_ok: ["rain", "raining", "rainy", "wet", "indoors", "indoor", "umbrella"],
   view: ["view", "views", "skyline", "sunset"],
-  michelin: ["michelin", "starred"],
+  michelin: ["michelin", "starred", "bib gourmand", "bib"],
   booked: ["booked", "booking", "bookings", "reservation", "reservations", "reserved"],
 };
 
@@ -334,6 +344,20 @@ const NEAR_WORDS = ["near", "nearby", "nearest", "close", "closest", "around her
 
 function hasPhrase(q, phrase) {
   return ` ${q} `.includes(` ${phrase} `);
+}
+
+// A typed question cut down to what to search Maps for:
+// "Where can I buy a phone charger?" → "phone charger".
+export function searchPhrase(text) {
+  const raw = String(text || "").trim();
+  let q = raw.toLowerCase().replace(/[?!.\s]+$/, "").trim();
+  q = q
+    .replace(/^(where|how)( can| do| could| should| would)? (i|we) (buy|get|find|grab|pick up|see)\s+/, "")
+    .replace(/^(where('s| is| are)( the)?( nearest| closest)?|is there|are there|any|find( me)?|i need|we need|i want|we want|looking for)\s+/, "")
+    .replace(/^(a|an|some|any|the)\s+/, "")
+    .replace(/\s+(near me|nearby|near here|around here|close by|close to here)$/, "")
+    .trim();
+  return q || raw;
 }
 
 // → { ids, kind, tag, rain, next, near }

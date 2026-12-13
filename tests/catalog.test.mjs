@@ -111,3 +111,27 @@ test("localMatches finds named places, kinds and tags", async () => {
   m = localMatches(ps, "Where can I get coffee");
   assert.equal(m.kind, "cafe");
 });
+
+test("michelin covers Bib Gourmand, in find_places and typed words", async () => {
+  const { placeHasTag, findPlaces, localMatches } = await import("../src/catalog.js");
+  const bib = { id: "b", name: "Bib Place", kind: "eat", tags: ["bib_gourmand"], lat: 22.284, lng: 114.15 };
+  const star = { id: "s", name: "Star Place", kind: "eat", tags: ["michelin"], lat: 22.285, lng: 114.151 };
+  const plain = { id: "p", name: "Plain Place", kind: "eat", tags: [], lat: 22.286, lng: 114.152 };
+  assert.equal(placeHasTag(bib, "michelin"), true);
+  assert.equal(placeHasTag(bib, "Michelin"), true);
+  assert.equal(placeHasTag(star, "bib_gourmand"), false);
+  assert.equal(placeHasTag(plain, ""), true);
+  const res = JSON.parse(await findPlaces([bib, star, plain], { near: "Plain Place", tag: "michelin" }));
+  assert.deepEqual(res.places.map((p) => p.id).sort(), ["b", "s"]);
+  assert.equal(localMatches([bib], "any bib gourmand near here").tag, "michelin");
+});
+
+test("typed questions become short Maps searches", async () => {
+  const { searchPhrase } = await import("../src/catalog.js");
+  assert.equal(searchPhrase("Where can I buy a phone charger?"), "phone charger");
+  assert.equal(searchPhrase("Any pharmacy near me?"), "pharmacy");
+  assert.equal(searchPhrase("where's the nearest 7-Eleven"), "7-eleven");
+  assert.equal(searchPhrase("Is there an ATM nearby?"), "atm");
+  assert.equal(searchPhrase("ramen"), "ramen");
+  assert.equal(searchPhrase("?"), "?");
+});
