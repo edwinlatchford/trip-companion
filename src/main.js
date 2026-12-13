@@ -63,7 +63,7 @@ let altsOpen = false;
 let nowSig = "";
 
 const REGION_LINE =
-  "The talking companion doesn't work on this connection. Switch to mobile data roaming, or use Now, Plan and Places.";
+  "The talking companion doesn't work on this connection. On Wi-Fi, try mobile data instead. Now, Plan and Places work either way.";
 const VIEWS = ["now", "talk", "plan", "places"];
 
 const $ = (sel) => document.querySelector(sel);
@@ -819,7 +819,7 @@ async function micGranted() {
 }
 
 const LOCAL_LEAD = {
-  region: "The companion can't be reached on this connection. Switch to mobile data roaming. From your guide:",
+  region: "The companion can't be reached on this connection. From your guide:",
   offline: "No connection. From your guide:",
   setup: "The companion isn't set up yet. From your guide:",
   failed: "Couldn't reach the companion. From your guide:",
@@ -975,7 +975,7 @@ async function startVoice() {
         ? "Microphone blocked. Allow it for this site in your browser settings, or type below."
         : navigator.onLine === false
           ? "No connection. Now, Plan and Places still work."
-          : "Couldn't connect. Check mobile data roaming and try again, or type below for answers from your guide.",
+          : "Couldn't connect. Try again, or on Wi-Fi switch to mobile data. Typed questions still get answers from your guide.",
       "warn",
     );
     return;
