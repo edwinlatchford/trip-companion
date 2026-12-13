@@ -224,6 +224,7 @@ test("no retry when the question's time is nearly up", async () => {
       settings: ok,
       system: "s",
       question: "q",
+      deadlineMs: 40000,
       now: () => clock,
       wait: async (ms) => { clock += ms; },
       fetchImpl: async () => { n++; clock += 36000; return status(503); },

@@ -735,6 +735,10 @@ function brainOn() {
 async function askBrain(text) {
   brainBusy = true;
   setStatus("Asking the backup brain…");
+  // Answers can take half a minute or more: say so, so nobody asks again.
+  const slowNote = setTimeout(() => {
+    if (brainBusy) setStatus("Still thinking… this can take up to a minute.");
+  }, 10000);
   // Cards wait until the answer is on screen, so they sit under it.
   const pending = [];
   const handlers = {
@@ -780,6 +784,7 @@ async function askBrain(text) {
     localAnswer(text, "brain");
     return false;
   } finally {
+    clearTimeout(slowNote);
     brainBusy = false;
   }
 }

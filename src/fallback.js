@@ -39,10 +39,11 @@ export const DEFAULTS = {
   key: "",
 };
 
-// A first reply took up to 10 s from a data centre in tests; mobile data in
-// Hong Kong adds to that, and a find_places round trip needs a second call.
-const TIMEOUT_MS = 20000;
-const DEADLINE_MS = 40000;
+// Single calls took 3.5 to 18.4 s (median 9 s) on the afternoon of 13 Dec,
+// and a find_places round trip needs a second call; mobile data in Hong Kong
+// adds to that. Generous limits, since this may be the main brain there.
+const TIMEOUT_MS = 35000;
+const DEADLINE_MS = 70000;
 const MAX_REQUESTS = 3;
 // Hosts answer 429 ("rate-limited upstream"), 502 or 503 now and then; one
 // retry after a short wait usually gets an answer.
