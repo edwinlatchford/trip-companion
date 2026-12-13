@@ -189,8 +189,10 @@ function updateNext(now = new Date()) {
   const nn = bundle ? nowAndNext(now) : null;
   const fx = bundle ? upcomingFixed(now)[0] : null;
   const lines = [];
-  const step = nn && nn.state === "during" ? nn.next[0] : null;
-  if (step) lines.push(`Next${step.at ? ` ${step.at}` : ""}: ${step.title || ""}`.trim());
+  let step = nn && nn.state === "during" ? nn.next[0] : null;
+  // The next step is often the fixed point itself: say it once.
+  if (step && fx && step.at === timeOf(fx.time) && fx.mins < 24 * 60) step = null;
+  if (step) lines.push(`Next${step.shown ? ` ${step.shown}` : ""}: ${step.title || ""}`.trim());
   if (fx) lines.push(`${timeOf(fx.time)} ${fx.title} · ${untilText(fx.mins)}`.trim());
   const sig = lines.join("|");
   if (node.dataset.sig !== sig) {
@@ -268,9 +270,10 @@ function nowAndNext(now = new Date()) {
   const day = days[idx];
   let last = "";
   const steps = (day.steps || []).map((s) => {
-    const at = timeOf(s.time) || last;
+    const own = timeOf(s.time);
+    const at = own || last;
     last = at;
-    return { ...s, at };
+    return { ...s, at, shown: shownTime(s.time) };
   });
   let current = null;
   let next = [];
@@ -297,11 +300,17 @@ function updateCountdown(now = new Date()) {
   if (node && fx) node.textContent = `Next fixed point · ${untilText(fx.mins)}`;
 }
 
+// The plan marks rough times with a tilde ("~17:15"): keep it when showing the time.
+function shownTime(raw) {
+  const own = timeOf(raw);
+  return own ? `${/^\s*~/.test(String(raw)) ? "~" : ""}${own}` : "";
+}
+
 function stepBlock(label, s) {
   return el(
     "section",
     { class: "nowstep" },
-    el("p", { class: "nowlabel", text: `${label}${s.at ? ` · ${s.at}` : ""}` }),
+    el("p", { class: "nowlabel", text: `${label}${s.shown ? ` · ${s.shown}` : ""}` }),
     el("h3", { text: s.title || "" }),
     s.text ? el("p", { class: "nowtext", text: s.text }) : null,
     placeCards(s.places, true, true),
@@ -342,7 +351,7 @@ function renderNow() {
   nn.next.forEach((s, i) => box.append(stepBlock(nn.state === "before" ? (i === 0 ? "First" : "Then") : i === 0 ? "Next" : "After that", s)));
   if (nn.state === "during" && !nn.next.length && nn.tomorrow?.steps?.length) {
     const s = nn.tomorrow.steps[0];
-    box.append(stepBlock(`Tomorrow, ${nn.tomorrow.label || nn.tomorrow.key}`, { ...s, at: timeOf(s.time) }));
+    box.append(stepBlock(`Tomorrow, ${nn.tomorrow.label || nn.tomorrow.key}`, { ...s, at: timeOf(s.time), shown: shownTime(s.time) }));
   }
 
   const alts = nn.day.alts || [];
