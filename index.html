@@ -34,7 +34,15 @@
   </section>
   <section id="view-plan" class="view" aria-label="Plan" hidden></section>
   <section id="view-places" class="view" aria-label="Places" hidden></section>
-  <div id="lock" class="lock" hidden><p id="lock-text"></p></div>
+  <div id="lock" class="lock" hidden>
+    <div class="lockbox">
+      <p id="lock-text"></p>
+      <form id="lock-form" class="ask lockform" autocomplete="off" hidden>
+        <input id="lock-link" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste the private link" aria-label="Paste the private link">
+        <button type="submit">Open</button>
+      </form>
+    </div>
+  </div>
 </main>
 <footer class="bottom">
   <p id="status" class="status" role="status"></p>

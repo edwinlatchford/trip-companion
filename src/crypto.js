@@ -56,6 +56,21 @@ export function takeKey() {
   return key && /^[A-Za-z0-9_-]{40,}$/.test(key) ? key : null;
 }
 
+// Takes a pasted private link (or the bare key), keeps the key on the phone
+// and returns true, or returns false if the text holds no key. For a home
+// screen app or another browser, which can't see the key saved by the first.
+export function saveKeyFrom(text) {
+  const t = String(text || "").trim();
+  const m = t.match(/[#&?]k=([A-Za-z0-9_-]{40,})/) || t.match(/^([A-Za-z0-9_-]{40,})$/);
+  if (!m) return false;
+  try {
+    localStorage.setItem(KEY_STORE, m[1]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function decryptBundle(bytes, keyText) {
   const raw = base64UrlToBytes(keyText);
   if (raw.length !== 32) throw new Error("bad key length");

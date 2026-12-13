@@ -239,6 +239,9 @@ main { flex: 1; position: relative; min-height: 0; }
   font-size: 18px;
 }
 .lock[hidden] { display: none; }
+.lockbox { width: 100%; max-width: 420px; }
+.lockform { margin-top: 16px; }
+.lockform[hidden] { display: none; }
 body.locked .tabs, body.locked .bottom { visibility: hidden; }
 
 /* Now */

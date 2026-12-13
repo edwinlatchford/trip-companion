@@ -13,7 +13,7 @@ import {
   haversineMeters,
   recapFrom,
 } from "./catalog.js";
-import { takeKey, loadBundle } from "./crypto.js";
+import { takeKey, loadBundle, saveKeyFrom } from "./crypto.js";
 
 // ---------------------------------------------------------------- state
 
@@ -1398,13 +1398,22 @@ function renderPlaces() {
 
 // ---------------------------------------------------------------- start-up
 
-function showLock(text) {
+function showLock(text, askLink = false) {
   $("#lock-text").textContent = text;
+  $("#lock-form").hidden = !askLink;
   $("#lock").hidden = false;
   document.body.classList.add("locked");
 }
 
 function wire() {
+  $("#lock-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (saveKeyFrom($("#lock-link").value)) {
+      window.location.replace(window.location.pathname + window.location.search);
+      return;
+    }
+    $("#lock-text").textContent = "That isn't the private link. Copy the whole link and paste it here.";
+  });
   $("#talk").addEventListener("click", onTalk);
   $("#mute").addEventListener("click", onMute);
   $("#ask").addEventListener("submit", onAsk);
@@ -1449,12 +1458,12 @@ async function main() {
 
   const key = takeKey();
   if (!key) {
-    showLock("Open the private link to use this page.");
+    showLock("Open the private link to use this page, or paste it here.", true);
     return;
   }
   const result = await loadBundle(key);
   if (result.error === "mismatch") {
-    showLock("This link doesn't match the latest data. Open the newest private link.");
+    showLock("This link doesn't match the latest data. Paste the newest private link.", true);
     return;
   }
   if (result.error) {
