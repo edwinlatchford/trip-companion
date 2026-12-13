@@ -43,6 +43,7 @@ await page.waitForFunction(() => [...document.querySelectorAll(".msg.agent p")].
 const init = events.find((e) => e.type === "conversation_initiation_client_data");
 check("text session asks for text_only", init?.conversation_config_override?.conversation?.text_only === true, JSON.stringify(init?.conversation_config_override?.conversation));
 check("dynamic variables sent", init?.dynamic_variables && "here" in init.dynamic_variables && "recap" in init.dynamic_variables, JSON.stringify(init?.dynamic_variables));
+check("updates sent as none when empty", init?.dynamic_variables?.updates === "none", init?.dynamic_variables?.updates);
 check("typed text sent", events.some((e) => e.type === "user_message" && e.text === "Any shops near me?"));
 const r1 = events.find((e) => e.type === "client_tool_result" && e.tool_call_id === "call_1");
 check("find_places answered", r1 && !r1.is_error && JSON.parse(r1.result).places[0].id === "pmq", r1?.result?.slice(0, 140));
@@ -56,6 +57,11 @@ const userMsgs = await page.$$eval(".msg.user p", (p) => p.map((x) => x.textCont
 check("typed question shown once", userMsgs.filter((t) => t === "Any shops near me?").length === 1);
 await page.screenshot({ path: `${screens}/10-mock-text.png` });
 
+// My updates, typed on the phone, go with the next session.
+await page.click("#up-open");
+await page.fill("#up-panel textarea", "Avoca booked Wed 21:00");
+await page.click("#up-panel button:has-text('Save')");
+
 // Voice: WebRTC can't reach the mock, so this also proves the WebSocket fallback.
 const before = events.length;
 await page.click("#talk");
@@ -65,6 +71,7 @@ check("voice session live via fallback", label === "End", `${label} / ${await pa
 await page.waitForFunction(() => document.querySelectorAll("#log .cards").length >= 2, null, { timeout: 15000 }).catch(() => {});
 const voiceInit = events.slice(before).find((e) => e.type === "conversation_initiation_client_data");
 check("voice session is not text-only", voiceInit && voiceInit.conversation_config_override?.conversation?.text_only !== true);
+check("updates carried into the new session", voiceInit?.dynamic_variables?.updates === "Avoca booked Wed 21:00", voiceInit?.dynamic_variables?.updates);
 check("recap carried into the new session", voiceInit && voiceInit.dynamic_variables.recap.includes("Any shops near me"), voiceInit?.dynamic_variables?.recap);
 check("microphone audio reached the agent", events.slice(before).some((e) => e.type === "audio"));
 const userVoice = await page.$$eval(".msg.user p", (p) => p.map((x) => x.textContent));
@@ -74,6 +81,12 @@ await page.click("#mute");
 const muteLabel = await page.textContent("#mute");
 check("mute toggles", muteEnabled && muteLabel === "Unmute", muteLabel);
 await page.screenshot({ path: `${screens}/11-mock-voice.png` });
+await page.click("#up-open");
+await page.fill("#up-panel textarea", "Avoca booked Wed 21:00. Chairman: no table.");
+await page.click("#up-panel button:has-text('Save')");
+await page.waitForTimeout(400);
+const ctxUpdate = events.slice(before).find((e) => e.type === "contextual_update" && /Chairman: no table/.test(e.text || ""));
+check("a live session hears changed updates", Boolean(ctxUpdate), ctxUpdate?.text);
 await page.click("#talk");
 await page.waitForTimeout(500);
 check("end returns to Talk", (await page.textContent("#talk")) === "Talk" && !(await page.isEnabled("#mute")));

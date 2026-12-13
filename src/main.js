@@ -749,6 +749,7 @@ async function askBrain(text) {
       hk_time: hkTimeText(new Date(), tz),
       here: here || "unknown",
       recap: recapFrom(past),
+      updates: updatesText(),
       knowledge: bundle.knowledge || "",
     });
     const out = await runTurn({ settings: fb, system, history: fbHistory, question: text, tools: bundle.fb_tools, handlers });
@@ -769,6 +770,102 @@ async function askBrain(text) {
   } finally {
     brainBusy = false;
   }
+}
+
+// ---------------------------------------------------------------- my updates
+// Changes the travellers type during the trip (nobody can update the guide
+// from Hong Kong). Kept on this phone; sent as {{updates}} to the companion at
+// every start and to the backup brain with every question.
+
+const UPDATES_KEY = "tc.updates";
+const UPDATES_MAX = 1500;
+
+function loadUpdates() {
+  try {
+    return String(window.localStorage.getItem(UPDATES_KEY) || "");
+  } catch {
+    return "";
+  }
+}
+
+function saveUpdates(text) {
+  try {
+    if (String(text).trim()) window.localStorage.setItem(UPDATES_KEY, String(text).slice(0, UPDATES_MAX));
+    else window.localStorage.removeItem(UPDATES_KEY);
+  } catch {}
+}
+
+function updatesText() {
+  return loadUpdates().trim().slice(0, UPDATES_MAX) || "none";
+}
+
+// A conversation already running only saw the old text at its start.
+function tellUpdates() {
+  if (!live()) return false;
+  try {
+    conv.sendContextualUpdate(`The travellers just changed their own updates, which are newer than the guide. Now: ${updatesText()}`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function renderUpdatesPanel() {
+  const box = $("#up-panel");
+  const area = el("textarea", {
+    class: "uparea",
+    rows: "5",
+    maxlength: String(UPDATES_MAX),
+    placeholder: "Changes since you left, e.g. Avoca booked Wed 21:00",
+    "aria-label": "My updates",
+  });
+  area.value = loadUpdates();
+  const count = el("span", { class: "upcount" });
+  const showCount = () => {
+    count.textContent = `${area.value.length} / ${UPDATES_MAX}`;
+  };
+  // Saved as they type, so nothing is lost if the phone drops the page.
+  area.addEventListener("input", () => {
+    saveUpdates(area.value);
+    showCount();
+  });
+  const save = el("button", { type: "button", class: "fbbtn", text: "Save" });
+  save.addEventListener("click", () => {
+    saveUpdates(area.value);
+    const told = tellUpdates();
+    toggleUpdatesPanel(false);
+    const has = updatesText() !== "none";
+    addEntry({
+      type: "sys",
+      text: !has
+        ? "Updates cleared."
+        : told
+          ? "Updates saved. The companion has them now."
+          : "Updates saved. The companion and the backup brain read them from your next question.",
+    });
+  });
+  box.replaceChildren(
+    el("h2", { text: "My updates" }),
+    el("p", {
+      class: "note",
+      text: "Bookings or plans that changed after you left. The companion reads this before it answers. It stays on this phone.",
+    }),
+    area,
+    count,
+    el("div", { class: "fbactions" }, save),
+  );
+  showCount();
+}
+
+function toggleUpdatesPanel(open) {
+  const box = $("#up-panel");
+  const show = open ?? box.hidden;
+  if (show) {
+    toggleBrainPanel(false);
+    renderUpdatesPanel();
+  }
+  box.hidden = !show;
+  if (show) $("#view-talk").scrollTop = 0;
 }
 
 function renderBrainPanel() {
@@ -870,9 +967,12 @@ function renderBrainPanel() {
 function toggleBrainPanel(open) {
   const box = $("#fb-panel");
   const show = open ?? box.hidden;
-  if (show) renderBrainPanel();
+  if (show) {
+    $("#up-panel").hidden = true;
+    renderBrainPanel();
+  }
   box.hidden = !show;
-  if (show) box.scrollIntoView({ block: "start" });
+  if (show) $("#view-talk").scrollTop = 0;
 }
 
 // ---------------------------------------------------------------- session
@@ -926,7 +1026,7 @@ function sessionOptions(kind, token, here, skipLastUser = false) {
   return {
     agentId: bundle.agent_id,
     ...(DEBUG_ORIGIN ? { origin: DEBUG_ORIGIN } : {}),
-    dynamicVariables: { here: here || "unknown", recap: recapFrom(history) },
+    dynamicVariables: { here: here || "unknown", recap: recapFrom(history), updates: updatesText() },
     libsampleratePath: "vendor/libsamplerate.worklet.js",
     clientTools,
     onConnect: () => {
@@ -1642,6 +1742,7 @@ function showLock(text, askLink = false) {
 function wire() {
   $("#next").addEventListener("click", () => switchView("now"));
   $("#fb-open").addEventListener("click", () => toggleBrainPanel());
+  $("#up-open").addEventListener("click", () => toggleUpdatesPanel());
   $("#lock-form").addEventListener("submit", (e) => {
     e.preventDefault();
     if (saveKeyFrom($("#lock-link").value)) {
@@ -1718,6 +1819,7 @@ async function main() {
   $("#lock").hidden = true;
 
   $("#fb-open").hidden = !bundle.fb_prompt;
+  $("#up-open").hidden = !(bundle.agent_id || bundle.fb_prompt);
   if (bundle.share_url) {
     const other = $("#other");
     other.replaceChildren(

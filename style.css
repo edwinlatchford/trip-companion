@@ -103,6 +103,8 @@ main { flex: 1; position: relative; min-height: 0; }
 .fbfield { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
 .fbfield input, .fbselect { font-size: 16px; color: var(--ink); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); min-width: 0; }
 .fbactions { display: flex; gap: 10px; }
+.uparea { font: inherit; font-size: 16px; color: var(--ink); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); resize: vertical; min-height: 110px; }
+.upcount { align-self: flex-end; margin-top: -6px; font-size: 12px; color: var(--muted); }
 .fbbtn { flex: 1; min-height: 44px; border: 0; border-radius: 12px; background: var(--chip); font-weight: 600; }
 .fbbtn:disabled { opacity: .5; }
 .fbresult { margin: 0; font-size: 14px; }
