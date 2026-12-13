@@ -1478,7 +1478,8 @@ async function main() {
     );
     other.hidden = false;
   }
-  if (result.source === "cache") setStatus("Offline copy. Plan and places work; talking needs data.", "warn");
+  if (result.source === "cache" || navigator.onLine === false)
+    setStatus("Offline copy. Plan and places work; talking needs data.", "warn");
   if (!bundle.agent_id) setStatus("Voice isn't set up yet. The plan and places still work.", "warn");
 
   renderLog();
