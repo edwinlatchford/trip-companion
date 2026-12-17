@@ -1,5 +1,7 @@
 // A stand-in for the ElevenLabs conversation socket, enough to drive the
 // page's client tools end to end: greeting, find_places, show_places, reply.
+// "Any sights ...?" and "How far is X?" get find_places alone (the second
+// with to: X), then the reply: the page shows those cards itself.
 import { WebSocketServer } from "ws";
 
 export function startMock(port, events) {
@@ -17,6 +19,8 @@ export function startMock(port, events) {
         type: "client_tool_call",
         client_tool_call: { tool_name: "find_places", tool_call_id: "call_1", parameters: { near: "me", kind: "shopping", limit: 2 }, expects_response: true },
       });
+    const findOnly = (id, parameters) =>
+      send({ type: "client_tool_call", client_tool_call: { tool_name: "find_places", tool_call_id: id, parameters, expects_response: true } });
     ws.on("message", (data) => {
       const msg = JSON.parse(String(data));
       if (msg.user_audio_chunk !== undefined) {
@@ -40,7 +44,19 @@ export function startMock(port, events) {
         });
         send({ type: "agent_response", agent_response_event: { agent_response: "Hi. What do you need?", event_id: ++n } });
       } else if (msg.type === "user_message") {
-        askTools();
+        const to = /^How far is (.+?)\??$/i.exec(msg.text || "")?.[1];
+        if (to) findOnly(`to_${++n}`, { near: "me", to });
+        else if (/\bsights\b/i.test(msg.text || "")) findOnly(`sights_${++n}`, { near: "me", kind: "sight", limit: 4 });
+        else askTools();
+      } else if (msg.type === "client_tool_result" && /^(to|sights)_/.test(msg.tool_call_id)) {
+        let first = null;
+        try {
+          first = JSON.parse(msg.result).places[0];
+        } catch {
+          first = null;
+        }
+        const reply = first ? `${first.name}: ${first.walk_minutes != null ? `${first.walk_minutes} min walk` : first.where}.` : `No answer (${msg.result})`;
+        send({ type: "agent_response", agent_response_event: { agent_response: reply, event_id: ++n } });
       } else if (msg.type === "client_tool_result" && msg.tool_call_id === "call_1") {
         const r = JSON.parse(msg.result);
         send({

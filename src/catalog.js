@@ -68,10 +68,65 @@ export function walkMinutes(meters) {
   return Math.ceil((meters * 1.3) / 75);
 }
 
-// Further than this from every guide place = not in Hong Kong (Amsterdam, Guangzhou).
+// Further than this from every guide place = not in the trip's city (for
+// Hong Kong: Amsterdam, Guangzhou).
 export const FAR_METERS = 15000;
 // Past this, a walking time is no use: say the distance instead.
 export const LONG_WALK_MINUTES = 30;
+// find_places puts at most this many of its results on screen as cards.
+export const SHOWN_MAX = 3;
+
+// ---------------------------------------------------------------- trip
+// The bundle's optional trip object (plan.json "trip") words the answers for
+// the trip's own city. Anything missing keeps the first trip's Hong Kong
+// values, so an older bundle reads exactly as before.
+
+export const TRIP_DEFAULTS = Object.freeze({
+  id: "legacy",
+  place: "Hong Kong",
+  bbox: Object.freeze([22.13, 113.82, 22.57, 114.45]), // minLat, minLng, maxLat, maxLng
+  far_hop: "MTR or taxi",
+  other_side: "other side of the harbour",
+});
+
+export function isBbox(box) {
+  return (
+    Array.isArray(box) &&
+    box.length === 4 &&
+    box.every((n) => typeof n === "number" && Number.isFinite(n)) &&
+    box[0] < box[2] &&
+    box[1] < box[3]
+  );
+}
+
+export function insideBbox(box, lat, lng) {
+  return lat > box[0] && lat < box[2] && lng > box[1] && lng < box[3];
+}
+
+// trip may be null, undefined or partial.
+export function tripSettings(trip) {
+  const t = trip && typeof trip === "object" ? trip : {};
+  const text = (v, fallback) => (v == null ? "" : String(v).trim()) || fallback;
+  return {
+    id: text(t.id, TRIP_DEFAULTS.id),
+    place: text(t.place, TRIP_DEFAULTS.place),
+    bbox: isBbox(t.bbox) ? [...t.bbox] : [...TRIP_DEFAULTS.bbox],
+    far_hop: text(t.far_hop, TRIP_DEFAULTS.far_hop),
+    other_side: text(t.other_side, TRIP_DEFAULTS.other_side),
+  };
+}
+
+// The answer for a phone far from every guide place, worded for the trip's
+// city. isFarAnswer spots it without knowing the city's name.
+const FAR_MARK = " right now: the nearest place in the guide is about ";
+
+function farAnswer(place, km) {
+  return `They are not in ${place}${FAR_MARK}${km} km away. Ask which place to measure from, then call find_places again with that place.`;
+}
+
+export function isFarAnswer(text) {
+  return typeof text === "string" && text.startsWith("They are not in ") && text.includes(FAR_MARK);
+}
 
 export function describeDistance(meters) {
   const minutes = walkMinutes(meters);
@@ -179,13 +234,32 @@ export function placeHasTag(place, tag) {
   return Array.isArray(place?.tags) && place.tags.some((x) => want.includes(normaliseTag(x)));
 }
 
-export async function findPlaces(places, args = {}, getPosition) {
+// The places a find_places answer puts on screen: up to SHOWN_MAX the user
+// can walk to, in the order found. If none is in walking range (all on the
+// other side, or a long way), just the first.
+function shownIds(items) {
+  const walkable = items.filter((it) => Number.isFinite(it.walk_minutes) && it.walk_minutes <= LONG_WALK_MINUTES);
+  return (walkable.length ? walkable.slice(0, SHOWN_MAX) : items.slice(0, 1)).map((it) => it.id);
+}
+
+// args: near (me, a place id or name), kind, tag, limit, and to (a place id
+// or name: that place alone, measured from near; kind, tag and limit don't
+// apply). trip: the bundle's trip object, or null for the defaults.
+export async function findPlaces(places, args = {}, getPosition, trip) {
+  const t = tripSettings(trip);
   const near = String(args?.near ?? "").trim() || "me";
+  const to = String(args?.to ?? "").trim();
   const kind = args?.kind ? normaliseKind(args.kind) : "";
   const tag = args?.tag ? normaliseTag(args.tag) : "";
   let limit = Number.parseInt(args?.limit, 10);
   if (!Number.isFinite(limit) || limit < 1) limit = 5;
   limit = Math.min(limit, 10);
+
+  let target = null;
+  if (to) {
+    target = matchPlace(places, to);
+    if (!target || !hasCoords(target)) return `Unknown place: ${to}. Ask which place they mean.`;
+  }
 
   let origin = null;
   let originPlace = null;
@@ -202,9 +276,7 @@ export async function findPlaces(places, args = {}, getPosition) {
     }
     origin = { lat: Number(origin.lat), lng: Number(origin.lng) };
     const np = nearestPlace(places, origin);
-    if (np.place && np.meters > FAR_METERS) {
-      return `They are not in Hong Kong right now: the nearest place in the guide is about ${Math.round(np.meters / 1000)} km away. Ask which place to measure from, then call find_places again with that place.`;
-    }
+    if (np.place && np.meters > FAR_METERS) return farAnswer(t.place, Math.round(np.meters / 1000));
     from = np.place
       ? `their location, ${describeDistance(np.meters)} from ${np.place.name}`
       : "their location";
@@ -218,24 +290,30 @@ export async function findPlaces(places, args = {}, getPosition) {
   }
 
   const userSide = originPlace ? originPlace.side : nearestPlace(places, origin).place?.side;
-
-  const rows = [];
-  for (const p of places || []) {
-    if (!hasCoords(p)) continue;
-    if (originPlace && p.id === originPlace.id) continue;
-    if (kind && normaliseKind(p.kind) !== kind) continue;
-    if (tag && !placeHasTag(p, tag)) continue;
-    const meters = haversineMeters(origin, { lat: Number(p.lat), lng: Number(p.lng) });
-    const sameSide = !userSide || !p.side || p.side === userSide;
-    rows.push({ p, meters, sameSide });
-  }
-
-  rows.sort((a, b) => {
-    if (a.sameSide !== b.sameSide) return a.sameSide ? -1 : 1;
-    return a.meters - b.meters;
+  const measure = (p) => ({
+    p,
+    meters: haversineMeters(origin, { lat: Number(p.lat), lng: Number(p.lng) }),
+    sameSide: !userSide || !p.side || p.side === userSide,
   });
 
-  const out = rows.slice(0, limit).map(({ p, meters, sameSide }) => {
+  let rows = [];
+  if (target) rows = [measure(target)];
+  else {
+    for (const p of places || []) {
+      if (!hasCoords(p)) continue;
+      if (originPlace && p.id === originPlace.id) continue;
+      if (kind && normaliseKind(p.kind) !== kind) continue;
+      if (tag && !placeHasTag(p, tag)) continue;
+      rows.push(measure(p));
+    }
+    rows.sort((a, b) => {
+      if (a.sameSide !== b.sameSide) return a.sameSide ? -1 : 1;
+      return a.meters - b.meters;
+    });
+    rows = rows.slice(0, limit);
+  }
+
+  const out = rows.map(({ p, meters, sameSide }) => {
     const item = {
       id: p.id,
       name: p.name,
@@ -247,12 +325,13 @@ export async function findPlaces(places, args = {}, getPosition) {
     };
     if (sameSide) {
       item.walk_minutes = walkMinutes(meters);
-      if (item.walk_minutes > LONG_WALK_MINUTES) item.note = `about ${(meters / 1000).toFixed(1)} km, MTR or taxi`;
-    } else item.where = "other side of the harbour";
+      if (item.walk_minutes > LONG_WALK_MINUTES) item.note = `about ${(meters / 1000).toFixed(1)} km, ${t.far_hop}`;
+    } else item.where = t.other_side;
     return item;
   });
 
-  const result = { from, places: out };
+  // shown: the ids the page puts on screen as cards with this answer.
+  const result = { from, places: out, shown: shownIds(out) };
   if (!out.length) result.note = "No guide places match that search.";
   return JSON.stringify(result);
 }

@@ -148,6 +148,12 @@ test("prompt placeholders fill once, and Hong Kong time reads naturally", () => 
   assert.equal(cleanAnswer("<think>x</think> **Yes** [id] go"), "Yes go");
 });
 
+test("{{hk_time}} is the trip's own clock and names no place", () => {
+  const text = hkTimeText(new Date("2001-01-05T23:30:00Z"), "Australia/Sydney");
+  assert.equal(text, "Saturday 6 January 2001, 10:30");
+  assert.doesNotMatch(text + hkTimeText(new Date("2001-01-05T23:30:00Z"), "Asia/Hong_Kong"), /Hong Kong|Sydney/);
+});
+
 test("after a find_places round trip only the last round's text is shown", async () => {
   let n = 0;
   const out = await runTurn({

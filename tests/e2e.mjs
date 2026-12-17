@@ -38,7 +38,7 @@ try {
   await page.goto(base);
   await page.waitForSelector("#lock:not([hidden])");
   const lockText = await page.textContent("#lock-text");
-  check("lock screen without key", lockText === "Open the private link to use this page.", lockText);
+  check("lock screen without key", lockText === "Open the private link to use this page, or paste it here.", lockText);
   await page.screenshot({ path: `${screens}/01-lock.png` });
   await ctx.close();
 
@@ -103,19 +103,28 @@ try {
   );
   const nearText = await page.textContent("#near");
   check("header shows near place", nearText.includes("Man Mo Temple"), nearText);
+  const auto = await page.$$eval("#log .card", (c) => c.map((x) => x.dataset.id));
+  check(
+    "find_places puts its shown places on screen",
+    auto.join(",") === "man-mo-temple,pmq,tai-kwun" && parsed.shown.join(",") === auto.join(","),
+    `${auto.join(",")} / shown ${parsed.shown}`,
+  );
+  // The same cards again right after: nothing new on screen.
   const shown = await page.evaluate(() =>
     window.__companion.tools.show_places({ ids: "pmq,tai-kwun,nope", headline: "Close by" }),
   );
   check("show_places result text", shown === "shown: PMQ, Tai Kwun; not found: nope", shown);
+  check("show_places repeating them adds no card", (await page.$$eval("#log .card", (c) => c.length)) === 3);
   const search = await page.evaluate(() => window.__companion.tools.show_map_search({ query: "pharmacy near me" }));
   check("show_map_search result", search === "shown");
   const logCards = await page.$$eval("#log .card", (c) => c.length);
-  check("cards rendered in the transcript", logCards === 3, String(logCards));
-  const hrefs = await page.$$eval("#log .card .btn", (a) => a.map((x) => x.href));
+  check("cards rendered in the transcript", logCards === 4, String(logCards));
+  const hrefs = await page.$$eval('#log .card[data-id="pmq"] .btn, #log .card.search .btn', (a) => a.map((x) => x.href));
   const mapsOk = hrefs[0].startsWith("https://www.google.com/maps/search/?api=1&query=PMQ%2C%2035%20Aberdeen%20Street");
   const dirOk = hrefs[1].startsWith("https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=PMQ");
-  const searchOk = hrefs[hrefs.length - 1] === "https://www.google.com/maps/search/?api=1&query=pharmacy%20near%20me";
-  check("card button URLs", mapsOk && dirOk && searchOk, hrefs.slice(0, 2).join(" | "));
+  // With a fix in the city, the search centres on the phone.
+  const searchOk = hrefs[hrefs.length - 1] === "https://www.google.com/maps/search/pharmacy%20near%20me/@22.284,114.1503,16z";
+  check("card button URLs", mapsOk && dirOk && searchOk, `${hrefs.slice(0, 2).join(" | ")} | ${hrefs[hrefs.length - 1]}`);
   const targets = await page.$$eval("#log .card .btn", (a) => a.every((x) => x.target === "_blank"));
   check("card buttons open a new tab", targets);
   await page.screenshot({ path: `${screens}/06-talk-cards.png` });
@@ -137,7 +146,7 @@ try {
   await page.goto(`${base}?debug=1`);
   await page.waitForFunction(() => window.__companion && window.__companion.bundle);
   const kept = await page.$$eval("#log .card", (c) => c.length);
-  check("reload keeps key and transcript", kept === 3, String(kept));
+  check("reload keeps key and transcript", kept === 4, String(kept));
 
   // 9. Offline: cached data still opens the plan.
   await ctx.setOffline(true);

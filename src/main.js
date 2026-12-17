@@ -14,6 +14,8 @@ import {
   recapFrom,
   placeHasTag,
   searchPhrase,
+  tripSettings,
+  isFarAnswer,
 } from "./catalog.js";
 import { takeKey, loadBundle, saveKeyFrom } from "./crypto.js";
 import {
@@ -35,6 +37,8 @@ import {
 
 const LOG_STORE = "tc.log";
 const VIEW_STORE = "tc.view";
+// The trip id this phone last opened; nothing stored = the first trip.
+const TRIP_STORE = "tc.trip";
 const LOG_CAP = 80;
 const VOICE_IDLE_MS = 45000;
 const TEXT_IDLE_MS = 90000;
@@ -50,6 +54,7 @@ let bundle = null;
 let places = [];
 let placeById = new Map();
 let tz = "Asia/Hong_Kong";
+let trip = tripSettings(null);
 
 let log = loadLog();
 let conv = null;
@@ -485,7 +490,7 @@ async function hereText(waitMs) {
   }
   const info = nearInfo();
   if (!info) return "unknown";
-  if (info.meters > FAR_METERS) return "not in Hong Kong right now";
+  if (info.meters > FAR_METERS) return `not in ${trip.place} right now`;
   const area = info.place.area ? ` in ${info.place.area}` : "";
   return `${describeDistance(info.meters)} from ${info.place.name}${area}`;
 }
@@ -493,7 +498,7 @@ async function hereText(waitMs) {
 // ---------------------------------------------------------------- maps links
 
 // Where a Maps search should centre: the phone's position when it has a
-// recent fix in Hong Kong. Otherwise Maps uses its own idea of where the
+// recent fix in the trip's city. Otherwise Maps uses its own idea of where the
 // phone is, which on a travel eSIM can be another country.
 const SEARCH_FIX_MAX_AGE_MS = 600000;
 function searchCentre() {
@@ -524,6 +529,11 @@ function directionsUrl(place) {
 
 // ---------------------------------------------------------------- cards
 
+// "Other side of the harbour", in the trip's own words.
+function otherSideLabel() {
+  return trip.other_side.charAt(0).toUpperCase() + trip.other_side.slice(1);
+}
+
 function card(place, opts = {}) {
   const meta = [];
   if (place.area) meta.push(place.area);
@@ -536,7 +546,7 @@ function card(place, opts = {}) {
     if (np.place && np.meters <= FAR_METERS) {
       const sameSide = !place.side || np.place.side === place.side;
       const m = haversineMeters(lastFix, { lat: Number(place.lat), lng: Number(place.lng) });
-      meta.push(sameSide ? describeDistance(m).replace("about ", "") + (walkMinutes(m) > LONG_WALK_MINUTES ? " away" : "") : "Other side of the harbour");
+      meta.push(sameSide ? describeDistance(m).replace("about ", "") + (walkMinutes(m) > LONG_WALK_MINUTES ? " away" : "") : otherSideLabel());
     }
   }
   const facts = [place.hours, place.rating ? `Rated ${place.rating}` : ""].filter(Boolean);
@@ -698,19 +708,40 @@ function updateButtons() {
 
 // ---------------------------------------------------------------- tools
 
+// The ids a find_places answer lists as shown. Its plain answers (far away,
+// unknown place, no location) show nothing.
+function shownIn(result) {
+  try {
+    const ids = JSON.parse(result)?.shown;
+    return Array.isArray(ids) ? ids.filter((id) => placeById.has(id)) : [];
+  } catch {
+    return [];
+  }
+}
+
+// A cards entry without the cards the entry just before it already shows, so
+// show_places repeating find_places' cards adds nothing. null if none is left.
+function cardsEntry(ids, headline, prev) {
+  const before = new Set(prev?.type === "cards" ? prev.ids : []);
+  const fresh = ids.filter((id) => !before.has(id));
+  return fresh.length ? { type: "cards", ids: fresh, headline: String(headline || "").trim() } : null;
+}
+
 const clientTools = {
+  // Puts its own cards on screen, so no show_places call is needed after it.
   find_places: async (params) => {
     bump();
-    const result = await findPlaces(places, params || {}, () => getPosition());
+    const result = await findPlaces(places, params || {}, () => getPosition(), trip);
     updateNear();
+    const entry = cardsEntry(shownIn(result), "", log[log.length - 1]);
+    if (entry) addEntry(entry);
     return result;
   },
   show_places: async (params) => {
     bump();
     const { found, text } = showPlaces(places, params?.ids ?? "");
-    if (found.length) {
-      addEntry({ type: "cards", ids: found.map((p) => p.id), headline: String(params?.headline || "").trim() });
-    }
+    const entry = cardsEntry(found.map((p) => p.id), params?.headline, log[log.length - 1]);
+    if (entry) addEntry(entry);
     return text;
   },
   show_map_search: async (params) => {
@@ -742,12 +773,17 @@ async function askBrain(text) {
   // Cards wait until the answer is on screen, so they sit under it.
   const pending = [];
   const handlers = {
-    find_places: clientTools.find_places,
+    find_places: async (params) => {
+      const result = await findPlaces(places, params || {}, () => getPosition(), trip);
+      updateNear();
+      const entry = cardsEntry(shownIn(result), "", pending[pending.length - 1]);
+      if (entry) pending.push(entry);
+      return result;
+    },
     show_places: async (params) => {
       const { found, text: result } = showPlaces(places, params?.ids ?? "");
-      if (found.length) {
-        pending.push({ type: "cards", ids: found.map((p) => p.id), headline: String(params?.headline || "").trim() });
-      }
+      const entry = cardsEntry(found.map((p) => p.id), params?.headline, pending[pending.length - 1]);
+      if (entry) pending.push(entry);
       return result;
     },
     show_map_search: async (params) => {
@@ -847,7 +883,7 @@ function renderUpdatesPanel() {
     class: "uparea",
     rows: "5",
     maxlength: String(UPDATES_MAX),
-    placeholder: "Changes since you left, e.g. Avoca booked Wed 21:00",
+    placeholder: "Changes since you left, e.g. Dinner booked Sat 20:00",
     "aria-label": "My updates",
   });
   area.value = loadUpdates();
@@ -979,7 +1015,7 @@ function renderBrainPanel() {
     el("h2", { text: "Backup brain" }),
     el("p", {
       class: "note",
-      text: "For Hong Kong, where the talking companion may not connect: typed questions go to an open model with your guide instead. It switches itself on when the companion is blocked, once a key is saved.",
+      text: "For when the talking companion can't connect: typed questions go to an open model with your guide instead. It switches itself on when the companion is blocked, once a key is saved.",
     }),
     keyRow,
     check("Use it for every typed question", "always"),
@@ -1662,7 +1698,7 @@ async function renderNearMe(box) {
   const list = el("div", { class: "nearlist" }, el("p", { class: "note", text: nearFrom === "me" ? "Finding where you are…" : "" }));
   box.append(list);
   const token = ++nearToken;
-  const raw = await findPlaces(places, { near: nearFrom, kind: nearKind, tag: nearTag, limit: 12 }, () => getPosition());
+  const raw = await findPlaces(places, { near: nearFrom, kind: nearKind, tag: nearTag, limit: 12 }, () => getPosition(), trip);
   if (token !== nearToken || currentView !== "places" || placesMode !== "near") return;
   list.replaceChildren();
   let data = null;
@@ -1672,8 +1708,8 @@ async function renderNearMe(box) {
     data = null;
   }
   if (!data) {
-    const msg = /not in Hong Kong/.test(raw)
-      ? "You're not in Hong Kong right now. Pick a place to measure from."
+    const msg = isFarAnswer(raw)
+      ? `You're not in ${trip.place} right now. Pick a place to measure from.`
       : /Location unavailable/.test(raw)
         ? "Location is off or unavailable. Allow it for this site, or pick a place to measure from."
         : "Pick a place to measure from.";
@@ -1696,7 +1732,7 @@ async function renderNearMe(box) {
     const p = placeById.get(it.id);
     if (!p) continue;
     const dist = it.where
-      ? "Other side of the harbour"
+      ? otherSideLabel()
       : it.note
         ? it.note.replace(/^about /, "")
         : `${it.walk_minutes} min walk`;
@@ -1764,6 +1800,38 @@ function renderPlaces() {
 }
 
 // ---------------------------------------------------------------- start-up
+
+// A bundle for another trip than this phone last opened: the old trip's chat,
+// My updates and saved view go, and "every typed question" goes off (the key
+// and the other backup brain settings stay). Runs before anything is shown or
+// sent. The same trip again changes nothing.
+function startTrip(id) {
+  let last;
+  try {
+    last = localStorage.getItem(TRIP_STORE) || "legacy";
+  } catch {
+    return;
+  }
+  if (last === id) return;
+  log = [];
+  fbHistory = [];
+  try {
+    localStorage.removeItem(LOG_STORE);
+    localStorage.removeItem(UPDATES_KEY);
+    localStorage.removeItem(VIEW_STORE);
+  } catch {
+    // ignore
+  }
+  if (fb.always) {
+    fb.always = false;
+    saveSettings(window.localStorage, fb);
+  }
+  try {
+    localStorage.setItem(TRIP_STORE, id);
+  } catch {
+    // ignore
+  }
+}
 
 function showLock(text, askLink = false) {
   $("#lock-text").textContent = text;
@@ -1843,6 +1911,8 @@ async function main() {
     return;
   }
   bundle = result.bundle;
+  trip = tripSettings(bundle.trip || bundle.plan?.trip);
+  startTrip(trip.id);
   tz = bundle.tz || tz;
   updateNext();
   places = Array.isArray(bundle.places) ? bundle.places : [];
@@ -1858,7 +1928,7 @@ async function main() {
     other.replaceChildren(
       "Backup: ",
       el("a", { href: bundle.share_url, target: "_blank", rel: "noopener" }, "ElevenLabs' voice-only page"),
-      ", no cards. Likely blocked in Hong Kong too.",
+      ", no cards. Where the companion is blocked, this is too.",
     );
     other.hidden = false;
   }

@@ -10,10 +10,16 @@
 // brain (src/fallback.js). They go only into the encrypted bundle, because
 // they hold names and bookings.
 //
+// plan.json may carry a trip object (id, place, bbox, far_hop, other_side; see
+// tripSettings in src/catalog.js). Places must lie inside its bbox, or inside
+// Hong Kong when there is none. It goes into the bundle as plan.trip and as
+// a top-level trip.
+//
 // The key is read from the link file (the part after #k=) and never printed.
 import { readFileSync, writeFileSync } from "node:fs";
 import { randomBytes, createCipheriv } from "node:crypto";
 import { resolve } from "node:path";
+import { tripSettings, isBbox, insideBbox } from "../src/catalog.js";
 
 function args(argv) {
   const out = {};
@@ -48,15 +54,25 @@ if (!plan || !Array.isArray(plan.days)) fail("plan.json must have a days array")
 // Light validation so a broken sync can't ship.
 const ids = new Set();
 const problems = [];
+if (plan.trip !== undefined) {
+  const t = plan.trip;
+  if (!t || typeof t !== "object" || Array.isArray(t)) problems.push("trip must be an object");
+  else {
+    if (t.id !== undefined && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(String(t.id))) problems.push(`bad trip.id: ${JSON.stringify(t.id)}`);
+    if (t.bbox !== undefined && !isBbox(t.bbox)) problems.push("trip.bbox must be [minLat, minLng, maxLat, maxLng]");
+    for (const k of ["place", "far_hop", "other_side"]) {
+      if (t[k] !== undefined && (typeof t[k] !== "string" || !t[k].trim())) problems.push(`trip.${k} must be text`);
+    }
+  }
+}
+const trip = tripSettings(plan.trip);
 for (const p of places) {
   if (!p.id || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(p.id)) problems.push(`bad id: ${JSON.stringify(p.id)}`);
   if (ids.has(p.id)) problems.push(`duplicate id: ${p.id}`);
   ids.add(p.id);
   if (!p.name) problems.push(`${p.id}: no name`);
   if (!p.maps_query) problems.push(`${p.id}: no maps_query`);
-  const lat = Number(p.lat);
-  const lng = Number(p.lng);
-  if (!(lat > 22.13 && lat < 22.57 && lng > 113.82 && lng < 114.45)) problems.push(`${p.id}: coordinates outside Hong Kong`);
+  if (!insideBbox(trip.bbox, Number(p.lat), Number(p.lng))) problems.push(`${p.id}: coordinates outside the trip's area`);
 }
 const refs = [];
 for (const d of plan.days) {
@@ -105,6 +121,7 @@ const bundle = {
   tz: plan.tz || "Asia/Hong_Kong",
   places,
   plan,
+  ...(plan.trip !== undefined ? { trip: plan.trip } : {}),
   share_url: opt["share-url"] && opt["share-url"] !== true ? String(opt["share-url"]) : "",
   first_message: opt["first-message"] && opt["first-message"] !== true ? String(opt["first-message"]) : "",
   synced_at: plan.synced_at || new Date().toISOString(),
@@ -120,5 +137,5 @@ const tag = cipher.getAuthTag();
 const outPath = resolve(opt.out && opt.out !== true ? opt.out : "data.enc");
 writeFileSync(outPath, Buffer.concat([iv, body, tag]));
 console.log(
-  `make-bundle: wrote ${outPath} (${places.length} places, ${plan.days.length} days, agent ${bundle.agent_id ? "set" : "empty"}, share link ${bundle.share_url ? "set" : "empty"}, knowledge ${knowledge.length} chars, backup brain ${fbPrompt ? `${fbTools.length} tools` : "off"})`,
+  `make-bundle: wrote ${outPath} (trip ${trip.id}, ${places.length} places, ${plan.days.length} days, agent ${bundle.agent_id ? "set" : "empty"}, share link ${bundle.share_url ? "set" : "empty"}, knowledge ${knowledge.length} chars, backup brain ${fbPrompt ? `${fbTools.length} tools` : "off"})`,
 );

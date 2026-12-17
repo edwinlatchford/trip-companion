@@ -1,0 +1,24 @@
+{
+  "guide_version": "fixture",
+  "synced_at": "2001-01-01T00:00:00Z",
+  "tz": "Australia/Sydney",
+  "trip": {"id":"sydney-fixture","place":"Sydney","bbox":[-34.10,150.90,-33.70,151.40],"far_hop":"train, bus or taxi","other_side":"other side of the harbour"},
+  "days": [
+    {"key":"fri","date":"2001-01-05","label":"Day 1","title":"Harbour day","summary":"The Opera House, the garden and a gallery.","steps":[
+      {"time":"10:00","title":"Opera House","text":"Walk round Bennelong Point.","places":["sydney-opera-house"]},
+      {"time":"12:00","title":"Botanic Garden","text":"Follow the foreshore path.","places":["royal-botanic-garden"]},
+      {"time":"15:00","title":"Art Gallery","text":"The free collection galleries.","places":["art-gallery-nsw"]}
+    ],"alts":[{"title":"Rain plan","text":"Galleries instead of the garden.","places":["art-gallery-nsw","museum-of-contemporary-art"]}]},
+    {"key":"sat","date":"2001-01-06","label":"Day 2","title":"Across the water","summary":"Ferry to the zoo, markets in the afternoon.","steps":[
+      {"time":"09:30","title":"Ferry to the zoo","text":"From Circular Quay.","places":["circular-quay","taronga-zoo"]},
+      {"time":"15:00","title":"The Rocks","text":"Market stalls and old lanes.","places":["the-rocks-markets"]},
+      {"time":"~18:00","title":"Luna Park","text":"Lights across the water.","places":["luna-park"]}
+    ],"alts":[]},
+    {"key":"sun","date":"2001-01-07","label":"Day 3","title":"Beach day","summary":"A morning at the beach.","steps":[
+      {"time":"09:00","title":"Bondi","text":"Swim between the flags.","places":["bondi-beach"]},
+      {"time":"14:00","title":"Leave","text":"Pack up and go.","places":[]}
+    ],"alts":[]}
+  ],
+  "fixed": [{"day":"sat","time":"09:30","title":"Zoo ferry","text":"Be at the wharf ten minutes early.","places":["circular-quay"]}],
+  "notes": [{"title":"Ferries","text":"Tap on and off with a contactless card."}]
+}
