@@ -141,6 +141,10 @@ async function open(st, trip, { reload = false } = {}) {
 const stored = (page) =>
   page.evaluate(() => Object.fromEntries(["tc.trip", "tc.log", "tc.updates", "tc.view", "tc.fb", "tc.key"].map((k) => [k, localStorage.getItem(k)])));
 
+// What the phone has set aside for other trips: every "tc.<name>@<trip id>" key.
+const aside = (page) =>
+  page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k.includes("@")).sort().map((k) => [k, localStorage.getItem(k)])));
+
 async function brainOn(page, keyText) {
   await page.click("#tab-talk");
   await page.click("#fb-open");
@@ -351,18 +355,35 @@ async function switchTrips() {
   check(`${S}: first trip, nothing stored: a reload clears nothing`, same["tc.trip"] === null && JSON.stringify(same) === JSON.stringify(before), `tc.trip ${same["tc.trip"]}, view ${same["tc.view"]}`);
   check(`${S}: before the switch: chat, updates, switch on`, JSON.parse(before["tc.log"]).length >= 4 && before["tc.updates"] === "First trip note" && JSON.parse(before["tc.fb"]).always === true);
 
-  // The next trip.
+  // The next trip. `from` is what the phone held for the trip it leaves
+  // (`fromTrip`); `back` is what it held for `to` when it last left it, or null
+  // when this phone has never opened `to`.
   await st.ctx.setGeolocation({ latitude: nextTrip.city.lat, longitude: nextTrip.city.lng });
-  const cleared = async (from, to, label) => {
+  const switched = async (from, fromTrip, to, label, back = null) => {
     await open(st, to, { reload: true });
     const s = await stored(page);
+    const kept = await aside(page);
     const fbBefore = JSON.parse(from["tc.fb"]);
     const fbAfter = JSON.parse(s["tc.fb"]);
     const view = await page.evaluate(() => document.body.dataset.view);
     const logText = await page.textContent("#log");
-    check(`${S} ${label}: chat gone`, (s["tc.log"] === null || s["tc.log"] === "[]") && /Tap Talk and ask out loud/.test(logText), `${s["tc.log"]} | ${logText.slice(0, 40)}`);
-    check(`${S} ${label}: My updates gone`, s["tc.updates"] === null);
-    check(`${S} ${label}: opens on Now`, view === "now" && s["tc.view"] === "now", `${view} / ${s["tc.view"]}`);
+    if (back) {
+      check(`${S} ${label}: its chat is back`, s["tc.log"] === back["tc.log"] && !/Tap Talk and ask out loud/.test(logText), `${(s["tc.log"] || "").length} chars | ${logText.slice(0, 40)}`);
+      check(`${S} ${label}: its My updates are back`, s["tc.updates"] === back["tc.updates"], s["tc.updates"]);
+      check(`${S} ${label}: opens where it was left`, view === back["tc.view"] && s["tc.view"] === back["tc.view"], `${view} / ${s["tc.view"]}`);
+    } else {
+      check(`${S} ${label}: chat gone from view`, (s["tc.log"] === null || s["tc.log"] === "[]") && /Tap Talk and ask out loud/.test(logText), `${s["tc.log"]} | ${logText.slice(0, 40)}`);
+      check(`${S} ${label}: My updates gone from view`, s["tc.updates"] === null);
+      check(`${S} ${label}: opens on Now`, view === "now" && s["tc.view"] === "now", `${view} / ${s["tc.view"]}`);
+    }
+    const expected = Object.fromEntries(
+      ["tc.log", "tc.updates", "tc.view"].filter((k) => from[k] != null).map((k) => [`${k}@${fromTrip.trip.id}`, from[k]]),
+    );
+    check(
+      `${S} ${label}: the trip it left is set aside whole under "${fromTrip.trip.id}", and nothing else is`,
+      Object.keys(expected).length === 3 && JSON.stringify(kept) === JSON.stringify(expected),
+      Object.keys(kept).join(", "),
+    );
     check(
       `${S} ${label}: "every typed question" off, key and other settings kept`,
       fbAfter.always === false && fbAfter.key === "sk-dummy-test" && JSON.stringify({ ...fbAfter, always: true }) === JSON.stringify(fbBefore),
@@ -371,12 +392,13 @@ async function switchTrips() {
     check(`${S} ${label}: tc.trip is ${to.trip.id}, data key untouched`, s["tc.trip"] === to.trip.id && s["tc.key"] === from["tc.key"], s["tc.trip"]);
     await page.click("#tab-talk");
     await page.click("#up-open");
-    check(`${S} ${label}: My updates box is empty`, (await page.inputValue("#up-panel textarea")) === "");
+    const box = await page.inputValue("#up-panel textarea");
+    check(`${S} ${label}: My updates box ${back ? "holds its own note again" : "is empty"}`, box === (back ? back["tc.updates"] : ""), box);
     await page.click("#fb-open");
     check(`${S} ${label}: the panel shows the switch off`, !(await page.locator("#fb-panel label.fbcheck", { hasText: "every typed question" }).locator("input").isChecked()));
     await page.click("#fb-panel button:has-text('Done')");
   };
-  await cleared(before, nextTrip, "to the next trip");
+  await switched(before, firstTrip, nextTrip, "to the next trip");
   await page.screenshot({ path: `${screens}/switch-1-next.png` });
 
   // Same trip again: nothing more goes.
@@ -393,9 +415,10 @@ async function switchTrips() {
     `log ${JSON.parse(again["tc.log"] || "[]").length}, view ${again["tc.view"]}, trip ${again["tc.trip"]}`,
   );
 
-  // And back to the first trip once.
+  // And back to the first trip once: it comes back as it was left, and the
+  // next trip is set aside in its turn.
   await st.ctx.setGeolocation({ latitude: firstTrip.city.lat, longitude: firstTrip.city.lng });
-  await cleared(again, firstTrip, "back to the first trip");
+  await switched(again, nextTrip, firstTrip, "back to the first trip", before);
   check(`${S}: no page errors`, !st.errors.length, st.errors.join(" | "));
   await st.ctx.close();
 }

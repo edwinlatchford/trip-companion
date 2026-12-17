@@ -33,7 +33,7 @@ node scripts/make-bundle.mjs --places <places.json> --plan <plan.json> \
           "far_hop": "train, bus or taxi", "other_side": "other side of the harbour" }
 ```
 
-- `id`: a slug for the trip (`legacy` when missing). A phone that opens a bundle with another id than last time clears its chat, My updates and saved view, and turns off "Use it for every typed question" (the backup brain's key and other settings stay). The id it last opened is kept in `localStorage` as `tc.trip`.
+- `id`: a slug for the trip (`legacy` when missing). A phone that opens a bundle with another id than last time sets its chat, My updates and saved view aside under the old id (`tc.log@<id>`, `tc.updates@<id>`, `tc.view@<id>`), brings back whatever it had set aside for the new id, and turns off "Use it for every typed question" (the backup brain's key and other settings stay). Nothing is deleted, so going back to a trip finds it as it was left. The id it last opened is kept in `localStorage` as `tc.trip`.
 - `place`: where the travellers are, as in "You're not in Sydney right now".
 - `bbox`: `[minLat, minLng, maxLat, maxLng]`. `make-bundle` refuses places outside it.
 - `far_hop`: how to cover a walk over 30 minutes, in `find_places` answers and Near me.

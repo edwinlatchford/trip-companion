@@ -1802,9 +1802,12 @@ function renderPlaces() {
 // ---------------------------------------------------------------- start-up
 
 // A bundle for another trip than this phone last opened: the old trip's chat,
-// My updates and saved view go, and "every typed question" goes off (the key
-// and the other backup brain settings stay). Runs before anything is shown or
-// sent. The same trip again changes nothing.
+// My updates and saved view are set aside under that trip's id ("tc.log@<id>"
+// and so on), and whatever this phone had set aside for the new trip comes
+// back. Nothing is deleted, so a phone that goes back to a trip finds it as it
+// was left. "Every typed question" goes off (the key and the other backup
+// brain settings stay). Runs before anything is shown or sent. The same trip
+// again changes nothing.
 function startTrip(id) {
   let last;
   try {
@@ -1813,15 +1816,30 @@ function startTrip(id) {
     return;
   }
   if (last === id) return;
-  log = [];
-  fbHistory = [];
-  try {
-    localStorage.removeItem(LOG_STORE);
-    localStorage.removeItem(UPDATES_KEY);
-    localStorage.removeItem(VIEW_STORE);
-  } catch {
-    // ignore
+  for (const store of [LOG_STORE, UPDATES_KEY, VIEW_STORE]) {
+    let theirs = null;
+    let mine = null;
+    try {
+      theirs = localStorage.getItem(store);
+      mine = localStorage.getItem(`${store}@${id}`);
+    } catch {
+      // ignore
+    }
+    try {
+      if (theirs != null) localStorage.setItem(`${store}@${last}`, theirs);
+    } catch {
+      // No room to keep it. The new trip still starts clean.
+    }
+    try {
+      if (mine != null) localStorage.setItem(store, mine);
+      else localStorage.removeItem(store);
+      localStorage.removeItem(`${store}@${id}`);
+    } catch {
+      // ignore
+    }
   }
+  log = loadLog();
+  fbHistory = [];
   if (fb.always) {
     fb.always = false;
     saveSettings(window.localStorage, fb);
