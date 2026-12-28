@@ -356,7 +356,7 @@ Approving the plan accepts the recommendation in each. Say so if you want anothe
 1. **When the phones move over.** After phase 9, when the new app reads, shows its pictures and survives no signal (recommended: the old app shows a finished trip, and it spares both phones a second round), or at the very end.
 2. **Asking.** Claude from the phone with your own key (recommended), or no asking in the first version.
 3. **The old link.** A new key and link, pasted once on each phone (recommended), or you move the old link's file into this project so that no paste is needed.
-4. **Pictures no longer used.** Encrypted pictures of a trip that has left the app are removed when the next trip is packed (recommended), or listed for your yes each time.
+4. **Pictures no longer used.** Encrypted pictures of a trip that has left the app are listed for your yes each time a new trip is packed. That is the plan's default, because the other way is a standing permission to delete. Say so in words if you would rather they were removed without asking.
 5. **The repository's past.** Its history holds test data that names real cities, and only a force-push or a fresh repository would remove it. Leave the history and clean forward (recommended), or start a fresh repository, which costs a new address and a new icon on both phones.
 6. **The order after cut-over.** The phases after cut-over can change order, except that phase 12 follows phase 11. The plan takes Ask first, then the map. Say if the map matters more.
 
