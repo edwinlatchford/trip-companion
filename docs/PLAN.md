@@ -101,7 +101,7 @@ Eleven of the eighteen phases are review points. At each one the build thread re
 - [ ] `npm test` runs every unit test and `npm run e2e` runs the phone-size browser tests. Both pass on the empty skeleton.
 - [ ] `npm run check:live` lists the files the live app loads with their fingerprints, and fails if any differs from what `main` serves.
 - [ ] `npm run check:public` fails if a tracked file names a person, place, hotel, booking, date or agent found in the private trip files. Its word list is built when it runs and is never saved in the repository.
-- [ ] The test data that names real cities is replaced by two invented trips: one with days, and one with a base and no timetable, whose ten outings cover every kind the trip file will hold. The README and the comments name no real place.
+- [ ] The test data that names real cities is replaced by two invented trips: one with days, and one with a base and no timetable, whose ten outings cover every kind the trip file will hold. Their pictures are drawn tiles, because a photograph of a real place has no home in a public repository. The README and the comments name no real place.
 - [ ] `check:public` passes on everything except the live app's own files, which are replaced at cut-over. The exceptions are listed by name.
 - [ ] A tag marks the old app's last commit, for going back.
 
@@ -115,7 +115,8 @@ Eleven of the eighteen phases are review points. At each one the build thread re
 - [ ] It also describes a day that holds one or two outings, a private home as a base, a trip that is already under way, hours that are spoken for (past midnight if need be), and places and food cards that belong to an outing.
 - [ ] Every need that the first test trip recorded for the app has its answer written beside it: a field, a rule, or a line under "Later". The outings that trip gathered before the trip file could hold them move into its trip file by script, with none retyped, and pass the new check (run privately, reported as counts).
 - [ ] The trip-file check accepts the invented no-timetable trip and rejects each broken version of it, with one test per rule.
-- [ ] The copy deck gives the writers the outing's slots with the day's word budgets, and an over-long outing fails as an over-long day does.
+- [ ] The copy deck gives the writers the outing's slots with the day's word budgets, and an over-long outing fails as an over-long day does. The editor's own rows (the cost, when it is good, the catch, what to book) have limits too, so that an outing can be reviewed on one screen.
+- [ ] The photo tools give each outing a slot for its lead photograph: the shot list asks for one, and the slot check counts it.
 - [ ] The Maps list plan never prints a private home, and labels an outing's places with the outing.
 - [ ] Every existing test of the skill still passes, and the project's real trip files still pass the check (run privately, reported as counts).
 - [ ] The skill's version, archive and changelog are updated by the versioning steps, and its three copies match: the SlipBox source by fingerprint, the Claude Code copy by one Remote Control session, Chat by the prompt you paste.
@@ -205,7 +206,7 @@ Eleven of the eighteen phases are review points. At each one the build thread re
 
 - [ ] On a trip with outings and no timetable, the top bar reads Today and Outings. The app opens on Today when something is in it, and on Outings when not.
 - [ ] Outings shows every outing as a thumbnail with its name and how far it is, nearest first: from where the phone is when the traveller allows it, and otherwise from where the travellers sleep that night. Where the trip file holds no drive from that point, the distance is a straight line and says so. The phone's position never leaves the phone. There is no headline and no count.
-- [ ] The thumbnails can be narrowed to half-days, days or nights away.
+- [ ] The thumbnails can be narrowed to half-days, days or nights away, and by up to six tags that the trip file names, such as swims or walks. A pool of thirty stays easy to choose from.
 - [ ] A tap opens the outing to read, with its photographs, the drive, the hours, the cost, when it is good, the catch and what needs booking, and with "Add to today" and a button to Google Maps. It names the outings that go with it, one tap away.
 - [ ] A notice shows first on its outing, with the day it was checked, and marks the thumbnail. A notice past its end date is not shown. An outing that works in the rain is marked, and so is a stop between two stays.
 - [ ] Nights away show the number of nights, a stay that is still a choice, and the outings they draw on, without repeating them.
@@ -402,6 +403,8 @@ Approving this plan is also your yes to two things in it: a new data key and pri
 - Sorting outings by the weather: rain, cloud, wind and heat.
 - A check of closures on each morning of a trip, run on a schedule. Until then a notice is as fresh as the day it names, and Ask can look.
 - Several threads writing outings into one trip file at once. Until then each writes to its own file, and one editor moves them in.
+- Outings grouped under headings of the editor's own.
+- Pointing to a credited photograph that an earlier trip already holds, without fetching it again.
 - A map for a trip with days.
 - The two other ways to read a planned day that the design options tried: the whole day at a glance, and one step at a time.
 - A second trip waiting behind the first, and an archive of past trips.
