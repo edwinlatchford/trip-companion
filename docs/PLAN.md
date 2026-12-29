@@ -15,7 +15,7 @@ This repository is public, so this file names no person, place, date, hotel, boo
 - Today is what you added, written out like a planned day, with small pictures on top to see it at a glance. On a day that is still open it starts with the forecast and the outings that suit it.
 - Map is a second look at the same outings: a map drawn by the phone itself, with the list under it on the same screen. The app never opens on it.
 - Ask, one tap away: type or dictate a question, get an answer from the plan and the web, and hear it read aloud if you like.
-- More, one button at the end of the top bar, for everything that is not a day or an outing: bookings, good to know, a button to each Google Maps list, credits and settings.
+- More, one button at the end of the top bar, for everything that is not a day or an outing: bookings, eat and drink, good to know, a button to each Google Maps list, settings and credits.
 - After it has loaded once, it opens with no signal, pictures included.
 - A new trip appears behind the same icon with nothing for the travellers to do.
 
@@ -47,7 +47,7 @@ The trade-off is that one product has to do every job, so some jobs are done mor
 8. **Built beside the live app.** The new app is tried at a preview folder on the same site, and replaces the old one at cut-over. After cut-over each later phase reaches the phones as an update. Nothing reaches `main` without your go-ahead.
 9. **Asking goes from the phone straight to Claude, with a key that stays on the phone.** There is no server of ours in between. Asking is a setting of the trip, on or off, and the app is whole without it. What talks to Claude sits in one module, so that another service can take its place where Claude cannot be reached. Questions go to Claude Opus 5.6, which keeps requests for 30 days under Anthropic's standard retention. An estimate until phase 13 measures it: 5 to 15 US cents for a first question and 1 to 3 cents for a follow-up within five minutes.
 10. **Change runs one way: Claude, then the trip file, then the app and the Maps lists.** The app never edits a list and never changes the plan.
-11. **What both phones must see comes through the trip file.** What a traveller marks on a phone ("Add to today", "done", the conversation, the key) stays on that phone, and no update may delete it. The app also asks the phone to keep it, because a phone short of space can clear what a site has stored.
+11. **What both phones must see comes through the trip file.** What a traveller adds or types on a phone (today's outings, the conversation, the key) stays on that phone, and no update may delete it. The app also asks the phone to keep it, because a phone short of space can clear what a site has stored.
 12. **Hosting stays public and free.** The data is safe to host in public because it is encrypted. What an outsider can still see is when the data changed and roughly how much of it there is.
 
 ## What happens to what exists today
@@ -210,13 +210,13 @@ Eleven of the eighteen phases are review points. At each one the build thread re
 
 **Approach:** The top bar reads Today and Outings in place of the days, and Outings is a grid of thumbnails that open as the long read of phase 6. The main choice is decision 11: "Add to today" is a mark on that phone only, and a day's plan that both phones see comes through the trip file.
 
-- [ ] On a trip with outings and no timetable, the top bar reads Today and Outings. The app opens on Today when something is in it, and on Outings when not.
+- [ ] On a trip with outings and no timetable, the top bar reads Today and Outings, with the More button at its end. A trip with days and no outings looks as it did.
 - [ ] Outings shows every outing as a thumbnail with its name and how far it is, nearest first from where the travellers sleep that night. A tap on "Near me" measures from the phone instead, and nothing but that tap asks for its position. Where the trip file holds no drive from that point, the distance is a straight line and says so. There is no headline and no count.
 - [ ] The thumbnails can be narrowed to half-days, days or nights away, and by up to six tags that the trip file names, such as swims or walks. A pool of thirty stays easy to choose from.
 - [ ] A tap opens the outing to read, with its photographs, the drive, the hours, the cost, when it is good, the catch and what needs booking, and with "Add to today" and a button to Google Maps. It names the outings that go with it, one tap away.
 - [ ] A notice shows first on its outing, with the day it was checked, and marks the thumbnail. A notice past its end date is not shown. An outing that works in the rain is marked, and so is a stop between two stays.
 - [ ] Nights away show the number of nights, a stay that is still a choice, and the outings they draw on, without repeating them.
-- [ ] "Add to today" and "done" stay on the phone, are labelled as such, and pass the storage test.
+- [ ] "Add to today" stays on the phone, is labelled as such, and passes the storage test. An outing that the trip file marks as done moves to the end of the screen, and a dropped one is not shown.
 
 ### Phase 9: Today, and the first working version
 
@@ -227,8 +227,8 @@ Eleven of the eighteen phases are review points. At each one the build thread re
 **Approach:** Today is laid out by the same code as a planned day: each outing that was added, with its own steps, in the order it was added. The main choice: a dated day from the trip file and what the phone added share one page, so there is one place to look.
 
 - [ ] Today lists what was added as a long read, in the order added. Once there are two, a row of small pictures on top shows today at a glance, and a tap on one jumps to it.
-- [ ] With nothing added, Today says so and points to Outings.
-- [ ] What was added belongs to its date. The next morning Today starts afresh, and an outing that was added and not marked done is back among the outings.
+- [ ] The app opens on Today when the day has a forecast, a plan or something added. When it has none of these, Today says so and points to Outings, and the app opens on Outings.
+- [ ] What was added belongs to its date. The next morning Today starts afresh, and what was added the day before is back among the outings with that day's name on it. There is no "done" button to press.
 - [ ] An outing taken out of today stays on the page, greyed, until the traveller leaves the page, so that one tap puts it back.
 - [ ] A dated day from the trip file shows in Today on its date, with the outings it holds, and what the phone added follows it. A day that holds only spoken-for hours shows them without a writer's text.
 - [ ] A day that is still open shows what is already set, its forecast with the time it was read, and the outings that suit it as thumbnails to add. An outing ruled out for that day is named with the reason.
