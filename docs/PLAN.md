@@ -9,9 +9,11 @@ This repository is public, so this file names no person, place, date, hotel, boo
 ## What you will have
 
 - One icon. It opens on the trip: a cover photograph, then the days to read like an article, with full-width photographs and galleries to swipe. It opens scrolled to where you are in the day.
-- For a trip with a base and no timetable, the first screen is the pool of outings instead: each with its photograph, one line, the drive, the hours, the catch and what needs booking.
-- A line above today that says what is now and what is next.
-- A map of the outings, drawn by the phone itself, for a trip with no timetable.
+- On a planned day, one line under the top bar says what is now and what is next.
+- For a trip with a base and no timetable, the top bar reads Today, Outings and Map in place of the days.
+- Outings is a screen of thumbnails to choose from. Tap one to read about it (the drive, the hours, the catch, what needs booking) and add it to today.
+- Today is what you added, written out like a planned day, with small pictures on top to see it at a glance.
+- Map is a second look at the same outings: a map drawn by the phone itself, with the list under it on the same screen. The app never opens on it.
 - Ask, one tap away: type or dictate a question, get an answer from the plan and the web, and hear it read aloud if you like.
 - A button to each Google Maps list.
 - After it has loaded once, it opens with no signal, pictures included.
@@ -26,6 +28,8 @@ The trade-off is that one product has to do every job, so some jobs are done mor
 - **A file to print or send.** There is no PDF. The app covers the no-signal job.
 - **A spoken conversation.** Talk and Mute go. One Ask field takes typing or the keyboard's microphone, and an answer can be read aloud.
 - **Booking references in the app.** A page that opens by link must not print one, so they stay in the confirmations and the essentials doc.
+- **A planned day on one screen.** A planned day is read by scrolling. The line for now and next, and Ask, do the finding.
+- **One step at a time.** The deck of cards was the strongest other way to read a day, and it is not built. Its tap-through pictures live inside each place.
 - **A Places tab.** A place is read where the plan uses it. Browsing places by type, or by what is near, is the job of the Google Maps lists, one tap away.
 - **Typed "My updates".** Nobody used them. A change goes through Claude into the trip file and reaches both phones.
 - **Comments on a guide page inside Claude.** You read the app itself and say what to change in the project chat.
@@ -33,17 +37,18 @@ The trade-off is that one product has to do every job, so some jobs are done mor
 
 ## Decisions the plan rests on
 
-1. **A web app at the same address and icon.** No native app. Nothing found in the reference study needs one.
-2. **The repository owns everything from trip file to phone. The skill owns everything up to the trip file.** One builder, one renderer and one set of checks replace three builders. This is the main structural choice.
-3. **An outing is a day without a date.** It has the same steps, swaps and wet-weather version as a day, plus what a road trip needs. A dated day can hold one or two outings.
-4. **Pictures travel encrypted, under random names, padded to standard sizes.** The list of which is which is inside the encrypted data. No map tiles are used.
-5. **Booking references never enter the app's data.** The build fails if one does.
-6. **A new key and private link for the new app, and a new data file name.** The old app and the new one can never read each other's data. Each phone pastes the new link once.
-7. **Built beside the live app.** The new app is tried at a preview folder on the same site, and replaces the old one at cut-over. After cut-over each later phase reaches the phones as an update. Nothing reaches `main` without your go-ahead.
-8. **Asking goes from the phone straight to Claude, with a key that stays on the phone.** There is no server of ours in between. Asking is a setting of the trip: Claude, another service, or none, and the app is whole without it. Questions go to Claude Opus 5.6, which keeps requests for 30 days under Anthropic's standard retention. An estimate until phase 12 measures it: 5 to 15 US cents for a first question and 1 to 3 cents for a follow-up within five minutes.
-9. **Change runs one way: Claude, then the trip file, then the app and the Maps lists.** The app never edits a list and never changes the plan.
-10. **What both phones must see comes through the trip file.** What a traveller marks on a phone ("Add to today", "done", the conversation, the key) stays on that phone, and no update may delete it.
-11. **Hosting stays public and free.** The data is safe to host in public because it is encrypted. What an outsider can still see is when the data changed and roughly how much of it there is.
+1. **One frame for every trip, and each kind of screen does one job.** A slim bar on top, the read under it, and one Ask button at the bottom. To read in order there is the long read: a planned day, an outing, and the today you build. To choose from a set there are thumbnails. To see where things are there is the map, which is a second view and never the first. The bar holds the days of a trip with a timetable, and Today, Outings and Map for a trip without one.
+2. **A web app at the same address and icon.** No native app. Nothing found in the reference study needs one.
+3. **The repository owns everything from trip file to phone. The skill owns everything up to the trip file.** One builder, one renderer and one set of checks replace three builders. This is the main structural choice.
+4. **An outing is a day without a date.** It has the same steps, swaps and wet-weather version as a day, plus what a road trip needs. A dated day can hold one or two outings.
+5. **Pictures travel encrypted, under random names, padded to standard sizes.** The list of which is which is inside the encrypted data. No map tiles are used.
+6. **Booking references never enter the app's data.** The build fails if one does.
+7. **A new key and private link for the new app, and a new data file name.** The old app and the new one can never read each other's data. Each phone pastes the new link once.
+8. **Built beside the live app.** The new app is tried at a preview folder on the same site, and replaces the old one at cut-over. After cut-over each later phase reaches the phones as an update. Nothing reaches `main` without your go-ahead.
+9. **Asking goes from the phone straight to Claude, with a key that stays on the phone.** There is no server of ours in between. Asking is a setting of the trip: Claude, another service, or none, and the app is whole without it. Questions go to Claude Opus 5.6, which keeps requests for 30 days under Anthropic's standard retention. An estimate until phase 13 measures it: 5 to 15 US cents for a first question and 1 to 3 cents for a follow-up within five minutes.
+10. **Change runs one way: Claude, then the trip file, then the app and the Maps lists.** The app never edits a list and never changes the plan.
+11. **What both phones must see comes through the trip file.** What a traveller marks on a phone ("Add to today", "done", the conversation, the key) stays on that phone, and no update may delete it.
+12. **Hosting stays public and free.** The data is safe to host in public because it is encrypted. What an outsider can still see is when the data changed and roughly how much of it there is.
 
 ## What happens to what exists today
 
@@ -60,8 +65,8 @@ The trade-off is that one product has to do every job, so some jobs are done mor
 | The skill's table of outputs | Guide, Guide PDF and Voice companion become one row, "The trip app". Outside audit reads the plan, the copy and the app's proof. |
 | The tiers | Unchanged: Light, Standard and Full, with the same tests. The app on a Light trip is one read. On a Full trip it has journey steps. |
 | The builders and their checks | The guide builder, its check, the PDF script, the companion builder and the agent script move to the skill's archive with their tests. Nothing is deleted. Every rule their checks enforce is carried to a new test or given a reason it no longer applies. |
-| The trip-file tools, the copy deck, the photo pipeline | Stay in the skill. They gain outings (phase 2) and the list compare (phase 15). |
-| The three copies of the skill | Two releases, at phases 2 and 16. Each goes to the SlipBox source, the Claude Code copy and Chat by the versioning steps, and the three are matched before the phase is done. |
+| The trip-file tools, the copy deck, the photo pipeline | Stay in the skill. They gain outings (phase 2) and the list compare (phase 16). |
+| The three copies of the skill | Two releases, at phases 2 and 17. Each goes to the SlipBox source, the Claude Code copy and Chat by the versioning steps, and the three are matched before the phase is done. |
 | Reading and commenting before a trip | Happens in the app, on both phones, from its first build. Changes are asked for in the project chat. |
 | Where a trip is run | In this project: a folder for each trip, and a thread that has the skill and this repository makes and publishes its app data. |
 
@@ -69,21 +74,21 @@ The trade-off is that one product has to do every job, so some jobs are done mor
 
 | Limit | What the plan does |
 | --- | --- |
-| No signal | After one open with signal the phone holds the whole trip and all its pictures (phase 9). A first open with no signal cannot work and says so. Asking needs signal. |
+| No signal | After one open with signal the phone holds the whole trip and all its pictures (phase 10). A first open with no signal cannot work and says so. Asking needs signal. |
 | A public repository and site | Data and pictures are encrypted, with random names and padded sizes (phase 4). A check keeps trip words out of every tracked file (phase 1). |
 | No reference on a page that opens by link | References never enter the app's data, and the build fails if one does (phase 3). |
 | Nothing needed may depend on one service | Reading, pictures, the map and what is next need no service once loaded. Asking is the only part that does. It can point at another service, and the app is whole without it. |
-| Voice costs money and cannot be tried from the cloud | No voice service is in the build. Asking is tested against a stand-in, then with five real questions on a phone (phases 11 and 12). |
+| Voice costs money and cannot be tried from the cloud | No voice service is in the build. Asking is tested against a stand-in, then with five real questions on a phone (phases 12 and 13). |
 | Two phones, no accounts | Each phone keeps its own conversation, marks and key. One storage test guards them through every update (phase 5). |
 | Copy is written to a shape | The shapes stay. The deck gains the outing slots with the day's word budgets (phase 2). |
 | Before the trip is a moment too | Before the first day the app opens on the cover, the trip at a glance and what is still to confirm (phase 7). |
-| An output nobody opens is a cost | Three outputs become one. A weekend is walked from trip file to phone with no step by hand except the reviews, and timed (phase 16). |
+| An output nobody opens is a cost | Three outputs become one. A weekend is walked from trip file to phone with no step by hand except the reviews, and timed (phase 17). |
 
 What the design still allows later: any trip the skill plans, from a weekend with one base to several legs; a place where Claude cannot be reached; a trip with no asking at all; a new trip behind the same icon in about half a day with none of the travellers' time.
 
 ## Phases
 
-Eleven of the seventeen phases are review points. At each one the build thread reviews its own code, then a model from a different family reviews it, and on the phases marked "tries to break it" that model also attacks the code. Findings go to `docs/reviews/`.
+Eleven of the eighteen phases are review points. At each one the build thread reviews its own code, then a model from a different family reviews it, and on the phases marked "tries to break it" that model also attacks the code. Findings go to `docs/reviews/`.
 
 ### Phase 1: A safe place to build
 
@@ -119,7 +124,7 @@ Eleven of the seventeen phases are review points. At each one the build thread r
 
 **Goal:** Turn the trip file into everything the app shows in one step, with no private number in it.
 
-**Approach:** A new builder in this repository reads the trip file directly and replaces the guide builder and the companion builder. The main choice is decision 2: one product to check, at the price that the skill alone can no longer make it.
+**Approach:** A new builder in this repository reads the trip file directly and replaces the guide builder and the companion builder. The main choice is decision 3: one product to check, at the price that the skill alone can no longer make it.
 
 - [ ] The builder refuses a trip file that fails the skill's own check, a version of the trip file it does not know, and a trip that has not reached the gate at which the skill allows a guide to be built. The short-notice exception stays.
 - [ ] Built from the invented trips, the data holds every day, outing, step, place, card, tip and photo credit in the trip file, each joined to its copy and its photographs. A test counts them against the trip file.
@@ -135,7 +140,7 @@ Eleven of the seventeen phases are review points. At each one the build thread r
 
 **Goal:** Put the trip and its photographs on a public site so that an outsider learns nothing from them.
 
-**Approach:** Today's encryption, extended to pictures: each is encrypted on its own, given a random name and padded to a standard size, and the list of which is which travels inside the encrypted data. The main choice is decision 6: a new key, a new link and a new data file name.
+**Approach:** Today's encryption, extended to pictures: each is encrypted on its own, given a random name and padded to a standard size, and the list of which is which travels inside the encrypted data. The main choice is decision 7: a new key, a new link and a new data file name.
 
 - [ ] One script makes the key and the private link once, in a private project folder, and prints only the path of the file. Tests prove that no command prints, logs or commits either.
 - [ ] Packing writes the encrypted trip and one encrypted file for each picture, in a reading size and a small size for lists and pins.
@@ -165,9 +170,9 @@ Eleven of the seventeen phases are review points. At each one the build thread r
 
 **Goal:** Make a day, or an outing, read like a good travel article with photographs.
 
-**Approach:** One article layout serves both, because an outing is a day without a date: cover, introduction, steps with full-width photographs, and a gallery to swipe where a place has several. The main choice is to keep today's copy shapes.
+**Approach:** One article layout serves a day, an outing and the today you build, because an outing is a day without a date: cover, introduction, steps with full-width photographs, and a gallery to swipe where a place has several. It sits in the frame of decision 1, and the main choice is to keep today's copy shapes.
 
-- [ ] At 402 by 874 points the cover, the day bar and every step of the invented trip show their text, places, getting-there line and photographs, with no sideways scroll and no clipped text. Browser tests and screenshots show it.
+- [ ] At 402 by 874 points the top bar with its days, the cover and every step of the invented trip show their text, places, getting-there line and photographs, with no sideways scroll and no clipped text. Browser tests and screenshots show it.
 - [ ] The app's own bars take no more than a tenth of the screen's height. The rest is the read.
 - [ ] Pictures are decrypted as they come near the screen. A place with no photograph shows a plain tile, never a broken picture.
 - [ ] A credit sits on each large photograph, and a credits page lists every picture with its author and licence.
@@ -190,23 +195,36 @@ Eleven of the seventeen phases are review points. At each one the build thread r
 - [ ] On a Light trip the app is one read. On a Full trip the journey steps show.
 - [ ] Each section has unit tests and a screenshot.
 
-### Phase 8: Trips with no timetable
+### Phase 8: Outings to choose from
+
+**Goal:** Let a traveller on a trip with no timetable choose what to do from a screen of pictures.
+
+**Approach:** The top bar reads Today and Outings in place of the days, and Outings is a grid of thumbnails that open as the long read of phase 6. The main choice is decision 11: "Add to today" is a mark on that phone only, and a day's plan that both phones see comes through the trip file.
+
+- [ ] On a trip with outings and no timetable, the top bar reads Today and Outings. The app opens on Today when something is in it, and on Outings when not.
+- [ ] Outings shows every outing as a thumbnail with its name and how far it is, nearest first: from the base, or from where the phone is when the traveller allows it. The phone's position never leaves the phone. There is no headline and no count.
+- [ ] The thumbnails can be narrowed to half-days, days or nights away.
+- [ ] A tap opens the outing to read, with its photographs, the drive, the hours, the catch and what needs booking, and with "Add to today" and a button to Google Maps.
+- [ ] Nights away show the number of nights, a stay that is still a choice, and the outings they draw on, without repeating them.
+- [ ] "Add to today" and "done" stay on the phone, are labelled as such, and pass the storage test.
+
+### Phase 9: Today, and the first preview
 
 **Review point:** the first working version.
 
-**Goal:** Serve a trip that has a base and a pool of outings and no daily plan.
+**Goal:** Turn what a traveller added into a day they can read, and put the first working version on a phone.
 
-**Approach:** The first screen becomes the pool, and a dated day from the trip file sits on top of it when there is one. The main choice is decision 10: a day's plan that both phones see comes through the trip file, and "Add to today" is a mark on that phone only.
+**Approach:** Today is laid out by the same code as a planned day: each outing that was added, with its own steps, in the order it was added. The main choice: a dated day from the trip file and what the phone added share one page, so there is one place to look.
 
-- [ ] The pool lists every outing nearest first: from the base, or from where the phone is when the traveller allows it. The phone's position never leaves the phone.
-- [ ] The pool can be narrowed to half-days, days or nights away. An outing opens as a long read.
-- [ ] A dated day shows the outings it holds. A day that holds only spoken-for hours shows them without a writer's text.
-- [ ] Nights away show the number of nights, a stay that is still a choice, and the outings they draw on, without repeating them.
-- [ ] "Add to today" and "done" stay on the phone, are labelled as such, and pass the storage test.
+- [ ] Today lists what was added as a long read, in the order added. Once there are two, a row of small pictures on top shows today at a glance, and a tap on one jumps to it.
+- [ ] With nothing added, Today says so and points to Outings.
+- [ ] An outing taken out of today stays on the page, greyed, until the traveller leaves the page, so that one tap puts it back.
+- [ ] A dated day from the trip file shows in Today on its date, with the outings it holds, and what the phone added follows it. A day that holds only spoken-for hours shows them without a writer's text. Dated days still ahead are listed under Today, and each opens as its own read.
+- [ ] A trip with both a timetable and outings keeps its days in the top bar, with Outings after them, and what is added shows at the end of that day's page.
 - [ ] One command takes an invented trip file all the way to a phone-size browser and checks what is on the screen.
 - [ ] On your go-ahead the new app goes to a preview folder beside the live one. `check:live` shows the live app's files untouched, and you open the preview on your phone with one paste of the new link. It shows the first test trip if its file is ready, and the last finished trip if not.
 
-### Phase 9: No signal, and updates
+### Phase 10: No signal, and updates
 
 **Review point:** stored state. The outside model tries to break it.
 
@@ -222,7 +240,7 @@ Eleven of the seventeen phases are review points. At each one the build thread r
 - [ ] Data made for a newer app than the phone has is refused with a plain message, and the last good trip stays on screen.
 - [ ] A wiped phone is back to a full trip after one paste of the link.
 
-### Phase 10: Rehearsal and cut-over
+### Phase 11: Rehearsal and cut-over
 
 **Review point:** secrets, stored state, and the live app changes. The outside model tries to break it.
 
@@ -237,13 +255,13 @@ Eleven of the seventeen phases are review points. At each one the build thread r
 - [ ] From then on, an update to the trip reaches `main` only as a change to the encrypted trip and its pictures. The publishing script refuses to push anything else.
 - [ ] Going back is one command that restores the tagged old app with a new commit and no force-push.
 
-### Phase 11: Ask, built against a stand-in
+### Phase 12: Ask, built against a stand-in
 
 **Review point:** secrets and stored state. The outside model tries to break it.
 
 **Goal:** Build the whole of Ask without spending anything: the field, the key, the conversation, and every way an answer can fail.
 
-**Approach:** One Ask field takes typing or the keyboard's microphone, and a stand-in service plays Claude in the tests, so that each failure can be produced on demand. The main choice is decision 8: no server of ours, so the key stays on the phone.
+**Approach:** One Ask field takes typing or the keyboard's microphone, and a stand-in service plays Claude in the tests, so that each failure can be produced on demand. The main choice is decision 9: no server of ours, so the key stays on the phone.
 
 - [ ] With no key the app is whole, and Ask says in one line how to add one. A trip can switch asking off, or point it at another service where Claude cannot be reached.
 - [ ] The key goes into a password field that the phone's password manager can fill, so a wiped phone needs one fill. It is never in the repository, the trip data, a log or an error message. Tests search for a planted fake key.
@@ -253,7 +271,7 @@ Eleven of the seventeen phases are review points. At each one the build thread r
 - [ ] The conversation stays on the phone, passes the storage test and can be cleared by the traveller.
 - [ ] Ask's code is fetched only when Ask is first opened, so reading stays as light as before.
 
-### Phase 12: Ask, live
+### Phase 13: Ask, live
 
 **Review point:** a paid API, input from strangers and private data. The outside model tries to break it.
 
@@ -268,46 +286,48 @@ Eleven of the seventeen phases are review points. At each one the build thread r
 - [ ] You confirm that the spending limit is set before the first live question.
 - [ ] One live check on a phone: five real questions, with the wait and the cost of each written down. If the wait is poor, you get the numbers for a lighter setting and choose.
 
-### Phase 13: The map
+### Phase 14: The map
 
 **Review point:** a major feature.
 
-**Goal:** Show where the outings are from the base, without telling a map company where the trip is.
+**Goal:** Show where the outings are, on the same screen as their list, without telling a map company where the trip is.
 
-**Approach:** Shorelines, water, main roads and town names are cut from OpenStreetMap when the trip is built, simplified, and carried inside the encrypted data for the phone to draw. The main choice: no map tiles, which would name the region to an outside server on every open and fail with no signal.
+**Approach:** Map joins Today and Outings in the top bar as a second look at the same outings, with the map on top and the list under it. Shorelines, water, main roads and town names are cut from OpenStreetMap when the trip is built, simplified, and carried inside the encrypted data for the phone to draw. The main choice: no map tiles, which would name the region to an outside server on every open and fail with no signal.
 
 - [ ] The builder cuts the outlines for the trip's area, and they add no more than 300 KB to the data. The OpenStreetMap credit shows on the map.
-- [ ] Each outing has a pin with its photograph, the base has its own mark, and rings show distance. Tapping a pin opens the outing, and the list under the map runs nearest first.
-- [ ] When the traveller allows it, the phone's own position shows as a dot.
+- [ ] Map sits beside Today and Outings in the top bar, and the app never opens on it.
+- [ ] Each outing has a pin with its photograph and no number, the base has its own mark, and rings show distance. Outings already in today are marked on the map and in the list.
+- [ ] A tap on a pin or on a row opens that outing in place under the map, with "Add to today", and the map moves to show it.
+- [ ] The list under the map runs nearest first: from the base, or from where the phone is when the traveller allows it. The phone's own position shows as a dot.
 - [ ] The way positions are placed is unit-tested against known coordinates, and each real trip's map is checked by eye against a reference map before it is published.
 - [ ] The map moves and zooms under one thumb and never traps the page's scroll.
 - [ ] It works with no signal, and the app makes no request to any map service. A test watches the network.
 
-### Phase 14: What is now and what is next
+### Phase 15: What is now and what is next
 
 **Goal:** On a day with times, say what is now and what is next, correctly, each time the app is opened.
 
-**Approach:** First reproduce the old fault in a test on the old code and prove its cause, then build the new line so that the same test passes. The main choice: the time is read afresh whenever the app comes to the front, and the line leads with the next step in order.
+**Approach:** First reproduce the old fault in a test on the old code and prove its cause, then build the new line so that the same test passes. The main choice: the time is read afresh whenever the app comes to the front, and the line names the step you are on and the one after it.
 
 - [ ] The old fault (the line falling behind after the phone slept) is reproduced on the old code, and its cause is stated in one sentence with the evidence.
 - [ ] What is now and what is next are decided by pure functions of the plan and a clock. Unit tests cover before the trip, between steps, during a step, a suggested time, a fixed time, past midnight, the trip's time zone against the phone's, and after the trip.
 - [ ] The same reproduction passes on the new app: the page sleeps for hours, wakes, and the line is right at once.
-- [ ] The line says what is next, when, and how to get there, and jumps to that step in the read. When a booked time is ahead, it says how long until it.
+- [ ] The line sits under the top bar on the day that is today. It names the step you are on and the next step with its time, and a tap jumps to the step you are on. When a booked time is ahead, it says how long until it.
 - [ ] On a trip with no timetable the line shows only on a dated day that has times.
 
-### Phase 15: Maps lists in step
+### Phase 16: Maps lists in step
 
 **Goal:** Put each Google Maps list one tap away, and give a place added on the day a sure way into the trip file.
 
-**Approach:** The app shows a button for each list from view-only links in the trip file, and never edits a list. The main choice is decision 9: change runs one way, and a compare tool catches what was added straight into a list.
+**Approach:** The app shows a button for each list from view-only links in the trip file, and never edits a list. The main choice is decision 10: change runs one way, and a compare tool catches what was added straight into a list.
 
 - [ ] A button for each list opens Google Maps. The builder refuses a list link that is not marked view-only.
 - [ ] The skill's method has a person open each link in a window that is not signed in, to see that it offers no way to edit, because a program cannot tell.
-- [ ] A compare command takes the lists' present contents and reports what is in a list and not in the trip file, and the reverse. It is tested on invented lists and released with phase 16.
+- [ ] A compare command takes the lists' present contents and reports what is in a list and not in the trip file, and the reverse. It is tested on invented lists and released with phase 17.
 - [ ] A place found that way enters the trip file as an option at the next change, by the skill's logged-change steps.
 - [ ] A check finds no link that invites editing anywhere in the repository, the built data or the project's folders.
 
-### Phase 16: The skill becomes a one-product skill
+### Phase 17: The skill becomes a one-product skill
 
 **Review point:** the end of a stage, and a change to the editorial process.
 
@@ -324,7 +344,7 @@ Eleven of the seventeen phases are review points. At each one the build thread r
 - [ ] A weekend trip is walked from trip file to a phone-size browser with no step by hand except the reviews, and the time it took is written down.
 - [ ] Version, archive and changelog are updated, and the three copies match as in phase 2.
 
-### Phase 17: Close
+### Phase 18: Close
 
 **Review point:** the end of the build.
 
@@ -343,22 +363,22 @@ Eleven of the seventeen phases are review points. At each one the build thread r
 
 Each of these is reasoned from the code or the documentation and has not been tested. The phase named proves it before anything depends on it.
 
-- A preview folder can sit beside the live app on one site without the two apps disturbing each other (phase 8, in a browser, before your go-ahead).
-- Claude can be called straight from a phone's browser, and the first words arrive quickly enough (phase 12).
-- Read aloud works in an installed web app on these phones (phase 12).
-- The outlines for a wide region fit in 300 KB and still read as a map (phase 13).
-- Only a phone can show how the app installs, behaves with no signal and sits under the keyboard. Those checks are yours, at phases 8, 10 and 12.
+- A preview folder can sit beside the live app on one site without the two apps disturbing each other (phase 9, in a browser, before your go-ahead).
+- Claude can be called straight from a phone's browser, and the first words arrive quickly enough (phase 13).
+- Read aloud works in an installed web app on these phones (phase 13).
+- The outlines for a wide region fit in 300 KB and still read as a map (phase 14).
+- Only a phone can show how the app installs, behaves with no signal and sits under the keyboard. Those checks are yours, at phases 9, 11 and 13.
 
 ## Choices that are yours
 
 Approving the plan accepts the recommendation in each. Say so if you want another.
 
-1. **When the phones move over.** After phase 9, when the new app reads, shows its pictures and survives no signal (recommended: the old app shows a finished trip, and it spares both phones a second round), or at the very end.
+1. **When the phones move over.** After phase 10, when the new app reads, shows its pictures and survives no signal (recommended: the old app shows a finished trip, and it spares both phones a second round), or at the very end.
 2. **Asking.** Claude from the phone with your own key (recommended), or no asking in the first version.
 3. **The old link.** A new key and link, pasted once on each phone (recommended), or you move the old link's file into this project so that no paste is needed.
 4. **Pictures no longer used.** Encrypted pictures of a trip that has left the app are listed for your yes each time a new trip is packed. That is the plan's default, because the other way is a standing permission to delete. Say so in words if you would rather they were removed without asking.
 5. **The repository's past.** Its history holds test data that names real cities, and only a force-push or a fresh repository would remove it. Leave the history and clean forward (recommended), or start a fresh repository, which costs a new address and a new icon on both phones.
-6. **The order after cut-over.** The phases after cut-over can change order, except that phase 12 follows phase 11. The plan takes Ask first, then the map. Say if the map matters more.
+6. **The order after cut-over.** The phases after cut-over can change order, except that phase 13 follows phase 12. The plan takes Ask first, then the map. Say if the map matters more.
 
 ## What needs you
 
@@ -378,6 +398,7 @@ Approving this plan is also your yes to two things in it: a new data key and pri
 - Passing "Add to today" from one phone to the other.
 - Sorting outings by the weather.
 - A map for a trip with days.
+- The two other ways to read a planned day that the design options tried: the whole day at a glance, and one step at a time.
 - A second trip waiting behind the first, and an archive of past trips.
 - Sharing the app with another household.
 - A line that says what changed in the last update.
