@@ -220,7 +220,7 @@ Eleven of the eighteen phases are review points. At each one the build thread re
 - [ ] With nothing added, Today says so and points to Outings.
 - [ ] An outing taken out of today stays on the page, greyed, until the traveller leaves the page, so that one tap puts it back.
 - [ ] A dated day from the trip file shows in Today on its date, with the outings it holds, and what the phone added follows it. A day that holds only spoken-for hours shows them without a writer's text. Dated days still ahead are listed under Today, and each opens as its own read.
-- [ ] A trip with both a timetable and outings keeps its days in the top bar, with Outings after them, and what is added shows at the end of that day's page.
+- [ ] A trip with both a timetable and outings keeps its days in the top bar, with Outings after them, and an outing added to today shows at the end of today's page.
 - [ ] One command takes an invented trip file all the way to a phone-size browser and checks what is on the screen.
 - [ ] On your go-ahead the new app goes to a preview folder beside the live one. `check:live` shows the live app's files untouched, and you open the preview on your phone with one paste of the new link. It shows the first test trip if its file is ready, and the last finished trip if not.
 
@@ -295,7 +295,7 @@ Eleven of the eighteen phases are review points. At each one the build thread re
 **Approach:** Map joins Today and Outings in the top bar as a second look at the same outings, with the map on top and the list under it. Shorelines, water, main roads and town names are cut from OpenStreetMap when the trip is built, simplified, and carried inside the encrypted data for the phone to draw. The main choice: no map tiles, which would name the region to an outside server on every open and fail with no signal.
 
 - [ ] The builder cuts the outlines for the trip's area, and they add no more than 300 KB to the data. The OpenStreetMap credit shows on the map.
-- [ ] Map sits beside Today and Outings in the top bar, and the app never opens on it.
+- [ ] Map sits after Outings in the top bar, and the app never opens on it.
 - [ ] Each outing has a pin with its photograph and no number, the base has its own mark, and rings show distance. Outings already in today are marked on the map and in the list.
 - [ ] A tap on a pin or on a row opens that outing in place under the map, with "Add to today", and the map moves to show it.
 - [ ] The list under the map runs nearest first: from the base, or from where the phone is when the traveller allows it. The phone's own position shows as a dot.
