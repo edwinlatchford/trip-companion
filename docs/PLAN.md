@@ -12,7 +12,7 @@ This repository is public, so this file names no person, place, date, hotel, boo
 - On a planned day, one line under the top bar says what is now and what is next.
 - For a trip with a base and no timetable, the top bar reads Today, Outings and Map in place of the days.
 - Outings is a screen of thumbnails to choose from. Tap one to read about it (the drive, the hours, the cost, the catch, what needs booking, and a notice when something is closed) and add it to today.
-- Today is what you added, written out like a planned day, with small pictures on top to see it at a glance.
+- Today is what you added, written out like a planned day, with small pictures on top to see it at a glance. On a day that is still open it starts with the forecast and the outings that suit it.
 - Map is a second look at the same outings: a map drawn by the phone itself, with the list under it on the same screen. The app never opens on it.
 - Ask, one tap away: type or dictate a question, get an answer from the plan and the web, and hear it read aloud if you like.
 - A button to each Google Maps list.
@@ -112,7 +112,7 @@ Eleven of the eighteen phases are review points. At each one the build thread re
 **Approach:** An outing is a day without a date: the same steps, swaps and wet-weather version, plus the drive, the hours, the cost, when it is good, the catch and what to book. The main choice is to extend the shapes the writers and the checks already know.
 
 - [ ] The trip-file reference describes an outing; nights away that draw on other outings; an outing that goes with another on the same day; an outing that is a stop between two stays; and a notice that says whether an outing is on, with the day it was checked.
-- [ ] It also describes a day that holds one or two outings, a private home as a base, a trip that is already under way, hours that are spoken for (past midnight if need be), and places and food cards that belong to an outing.
+- [ ] It also describes a day that holds one or two outings, a day that is still open (its forecast, the time it was read and the outings that suit it), a private home as a base, a trip that is already under way, hours that are spoken for (past midnight if need be), and places and food cards that belong to an outing.
 - [ ] Every need that the first test trip recorded for the app has its answer written beside it: a field, a rule, or a line under "Later". The outings that trip gathered before the trip file could hold them move into its trip file by script, with none retyped, and pass the new check (run privately, reported as counts).
 - [ ] The trip-file check accepts the invented no-timetable trip and rejects each broken version of it, with one test per rule.
 - [ ] The copy deck gives the writers the outing's slots with the day's word budgets, and an over-long outing fails as an over-long day does. The editor's own rows (the cost, when it is good, the catch, what to book) have limits too, so that an outing can be reviewed on one screen.
@@ -223,7 +223,9 @@ Eleven of the eighteen phases are review points. At each one the build thread re
 - [ ] Today lists what was added as a long read, in the order added. Once there are two, a row of small pictures on top shows today at a glance, and a tap on one jumps to it.
 - [ ] With nothing added, Today says so and points to Outings.
 - [ ] An outing taken out of today stays on the page, greyed, until the traveller leaves the page, so that one tap puts it back.
-- [ ] A dated day from the trip file shows in Today on its date, with the outings it holds, and what the phone added follows it. A day that holds only spoken-for hours shows them without a writer's text. Dated days still ahead are listed under Today, and each opens as its own read.
+- [ ] A dated day from the trip file shows in Today on its date, with the outings it holds, and what the phone added follows it. A day that holds only spoken-for hours shows them without a writer's text.
+- [ ] A day that is still open shows what is already set, its forecast with the time it was read, and the outings that suit it as thumbnails to add. An outing ruled out for that day is named with the reason.
+- [ ] Dated days still ahead are listed under Today, each with its forecast when it has one, and each opens as its own read. An open day that has passed is no longer listed.
 - [ ] A trip with both a timetable and outings keeps its days in the top bar, with Outings after them, and an outing added to today shows at the end of today's page.
 - [ ] One command takes an invented trip file all the way to a phone-size browser and checks what is on the screen.
 - [ ] On your go-ahead the new app goes to a preview folder beside the live one. `check:live` shows the live app's files untouched, and you open the preview on your phone with one paste of the new link. It shows the first test trip if its file is ready, and the last finished trip if not.
@@ -401,7 +403,7 @@ Approving this plan is also your yes to two things in it: a new data key and pri
 - A spoken conversation, and a paid voice for read aloud.
 - Passing "Add to today" from one phone to the other.
 - Sorting outings by the weather: rain, cloud, wind and heat.
-- A check of closures on each morning of a trip, run on a schedule. Until then a notice is as fresh as the day it names, and Ask can look.
+- A reading of the forecast and of closures on each morning of a trip, run on a schedule and sent to the phones without asking each time. Until then each update is asked for, the app says how old a reading is, and Ask can look.
 - Several threads writing outings into one trip file at once. Until then each writes to its own file, and one editor moves them in.
 - Outings grouped under headings of the editor's own.
 - Pointing to a credited photograph that an earlier trip already holds, without fetching it again.
