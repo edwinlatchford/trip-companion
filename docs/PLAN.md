@@ -49,7 +49,7 @@ The trade-off is that one product has to do every job, so some jobs are done mor
 9. **Asking goes from the phone straight to Claude, with a key that stays on the phone.** There is no server of ours in between. Asking is a setting of the trip, on or off, and the app is whole without it. What talks to Claude sits in one module, so that another service can take its place where Claude cannot be reached. Questions go to Claude Opus 5.6, which keeps requests for 30 days under Anthropic's standard retention. An estimate until phase 14 measures it: 5 to 15 US cents for a first question on a weekend's plan, up to about 30 on a trip with a large pool of outings, and 1 to 7 for a follow-up within five minutes.
 10. **Change runs one way: Claude, then the trip file, then the app and the Maps lists.** The app never edits a list and never changes the plan.
 11. **What both phones must see comes through the trip file.** What a traveller adds or types on a phone (today's outings, the conversation, the key) stays on that phone, and no update may delete it. The app also asks the phone to keep it, because a phone short of space can clear what a site has stored.
-12. **Hosting stays public and free.** The data is safe to host in public because it is encrypted. What an outsider can still see is when the data changed, how many pictures there are and roughly how much data.
+12. **Hosting stays public and free.** The data is safe to host in public because it is encrypted. What an outsider can still see is whose account it is, when the data changed, how many pictures there are and roughly how much data.
 
 ## What happens to what exists today
 
@@ -68,7 +68,7 @@ The trade-off is that one product has to do every job, so some jobs are done mor
 | The builders and their checks | The guide builder, its check, the PDF script, the companion builder and the agent script move to the skill's archive with their tests. Nothing is deleted. Every rule their checks enforce is carried to a new test or given a reason it no longer applies. |
 | The trip-file tools, the copy deck, the photo pipeline | Stay in the skill. They gain outings (phases 2 and 3) and the list compare (phase 17). |
 | The three copies of the skill | Two releases, at phases 3 and 18. Each goes to the SlipBox source, the Claude Code copy and Chat by the versioning steps, and the three are matched before the phase is done. |
-| Reading and commenting before a trip | Happens in the app, on both phones, from its first build. Changes are asked for in the project chat. |
+| Reading and commenting before a trip | Happens in the app from the first time that trip is packed: on your phone, and on both once the second has joined (phase 12). Changes are asked for in the project chat. |
 | Where a trip is run | In this project: a folder for each trip, and a thread that has the skill and the app's repository makes and publishes its app data. |
 | A trip that falls before both phones have the app | Read on the private page its own thread keeps, and in the new app on your phone once it can show that kind of trip (phase 7 for days, phase 10 for outings). No guide page, PDF or voice companion is made for it. |
 
@@ -101,8 +101,8 @@ Fourteen of the nineteen phases are review points: the ones that end a stage, an
 **Approach:** A fresh repository, kept private until the first look on your phone, and a search for words from the private trip files that runs before every push. The main choice is to start clean and not build inside the present repository: it costs a new address, and one new icon on each phone.
 
 - [ ] The new repository exists under a neutral name, is private, and is attached to this project. Its first commit holds the README, this plan, `AGENTS.md` as approved, a one-line `CLAUDE.md` that imports it, and a `.gitignore` that covers `.env`, `node_modules/`, test output, screenshots of real trips and the private build folder.
-- [ ] `npm test` runs every unit test and `npm run e2e` runs the phone-size browser tests. Both pass on the empty skeleton.
-- [ ] `npm run check:public` fails if a file, an earlier version of a file, a commit message or the text of a pull request names a person, place, hotel, booking, date or agent found in the private trip files. Its word list is built when it runs and is never saved in the repository.
+- [ ] `npm test` runs every unit test and `npm run e2e` runs the phone-size browser tests. Both pass on the empty skeleton. They run in the build thread and never on GitHub's own machines, whose logs would become public with the repository.
+- [ ] `npm run check:public` fails if a file, an earlier version of a file, a commit's message or author, or the text of a pull request names a person, place, hotel, booking, date or agent found in the private trip files. Its word list is built when it runs and is never saved in the repository.
 - [ ] A file that is not text fails the check too, unless it is an icon, a drawn tile or a file that the pack script encrypted. A test plants a photograph and a screenshot.
 - [ ] Every push runs the check first, on everything the push would send. A test puts a private word in one commit, takes it out in the next, and sees the push stopped.
 - [ ] Ordinary words that a trip file happens to share pass only by a short list kept in the private folder, with a reason beside each. With no private files to read, the check fails.
@@ -120,7 +120,7 @@ Fourteen of the nineteen phases are review points: the ones that end a stage, an
 - [ ] For each Maps list it holds the link, whether that link is view-only, and the day a person looked.
 - [ ] Every need that the first test trip recorded for the app has its answer written beside it: a field, a rule, or a line under "Later".
 - [ ] An invented trip with a base and no timetable joins the test data. Its ten outings cover every kind the trip file can hold. The trip-file check accepts it and rejects each broken version of it, with one test per rule.
-- [ ] Given the trip file that was last sent to the phones, the check refuses a new one from which an outing is gone or has another id. An outing that is no longer on offer is marked as dropped and stays in the file, because a phone may hold it in its today.
+- [ ] Given the version of the same trip that was last sent to the phones, the check refuses a new one from which an outing is gone or has another id. An outing that is no longer on offer is marked as dropped and stays in the file, because a phone may hold it in its today.
 - [ ] Every existing test of the skill still passes, and the project's real trip files still pass the check (run privately, reported as counts).
 
 ### Phase 3: The skill's tools learn them, and the first release
@@ -149,8 +149,8 @@ Fourteen of the nineteen phases are review points: the ones that end a stage, an
 - [ ] The builder is told where the skill is, and runs the skill's own check on the trip file first. It refuses a trip file that fails it, a version of the trip file it does not know, and a trip that has not reached the gate at which the skill allows a guide to be built. The short-notice exception stays.
 - [ ] Built from the invented trips, the data holds every day, outing, step, place, card, tip and photo credit in the trip file, each joined to its copy and its photographs. A test counts them against the trip file.
 - [ ] The build fails if a booking reference, a loyalty number, the name a booking is held under, a private essentials row or a person's phone number from the trip file appears anywhere in what it wrote, or if anything there is shaped like a payment card number. A test plants each one and sees the failure.
-- [ ] It refuses a photograph with no author, licence or page of its own, and one that is not from Wikimedia Commons, unless it is marked as the travellers' own. A test plants each fault.
-- [ ] It refuses the link to a Maps list that the trip file does not record as view-only, with the day a person looked.
+- [ ] It refuses a photograph with no author, licence or page of its own, and one that is not from Wikimedia Commons, unless it is marked as the travellers' own. A drawn tile passes only in an invented trip. A test plants each fault.
+- [ ] It leaves out the link to a Maps list, and says so, unless the trip file records that the link is view-only and the day a person looked. A test plants one without.
 - [ ] The builder writes a proof: a plain page with every text in reading order and its slot name, for the editor's read and the outside audit. It goes to the private trip folder and never to the repository.
 - [ ] A list of rules carried over maps every rule that the guide's and the companion's checks enforce today to a new test, to the skill's own check, or to the reason it no longer applies. None is dropped silently.
 - [ ] The same trip file and pictures always give the same data, byte for byte.
@@ -184,9 +184,9 @@ Fourteen of the nineteen phases are review points: the ones that end a stage, an
 - [ ] The key leaves the address as soon as the page opens, and no error, log or test output ever prints it or the address that held it. A test opens the app with a fake key and searches everything that was written.
 - [ ] The encrypted trip is fetched, decrypted and shown as a first screen with the trip's name.
 - [ ] A phone seeded with the old app's stored items and the new app's own keeps every one unchanged, byte for byte, through a first run, a data update, a code update and a change of trip. This storage test runs in every later phase.
-- [ ] The key and anything typed or marked are never kept in the phone's file cache, which holds only what can be fetched again: the old app's offline worker empties every cache but its own when it starts. A browser test opens the old app and the new one on one site, in both orders, and finds every stored item intact and each app showing its own trip.
+- [ ] The key and anything typed or marked are never kept in the phone's file cache, which holds only what can be fetched again: the old app's offline worker empties every file cache but its own when it is set up. A browser test opens the old app and the new one on one site, in both orders, and finds every stored item intact and each app showing its own trip.
 - [ ] The app asks the phone to keep its data, and shows whether the phone agreed. Both answers are tested.
-- [ ] When a new trip replaces the old one, what the phone held for the old trip is set aside under that trip and not deleted.
+- [ ] When a new trip replaces the old one, what the phone held for the old trip is set aside under that trip and not deleted. Nothing is taken from its place until the copy is safely written, and a phone with no room for the copy keeps it where it is and says so. A test fills the store and changes the trip, because the old app loses it there.
 - [ ] The page allows scripts and connections only from the app itself and the named answer services, asks search engines not to list it, and tells no other site which page a tap came from. Everything from a trip file or a model reaches the page as text, never as markup. A test feeds it a trip full of markup.
 - [ ] The app installs with a name and a picture that nobody can mistake for the old app's, and opens full screen. Its address never changes after the first look, so that the icon goes on working. A test holds it.
 - [ ] The storage and decryption modules have unit tests for every path, including a full store and a wiped one.
@@ -208,8 +208,8 @@ Fourteen of the nineteen phases are review points: the ones that end a stage, an
 - [ ] A day of twenty steps keeps only nearby pictures in memory as it scrolls. A test asserts the limit.
 - [ ] The app follows the phone's light or dark setting. In both, text to read is at least 17 points, all text has a contrast of at least 4.5 to 1, and every button is at least 44 points high to the touch. A test measures them.
 - [ ] Each piece that turns data into page has unit tests, and one screenshot of each screen is kept for the editor's phone review. Screenshots of a real trip go to the private folder only.
-- [ ] On your go-ahead the repository becomes public and its site is switched on, which are two settings only you can change. `check:public` passes on its whole history first. Afterwards a browser without the key finds nothing to read but the box that asks for the link.
-- [ ] The first look is the days of the last finished trip, to read with their pictures. You add the icon to your phone, paste the link once, and say how it reads and how it scrolls. That icon stays for good.
+- [ ] On your go-ahead the repository becomes public and its site is switched on, which are two settings only you can change. First, `check:public` passes on the whole history of every branch, and a look finds no run logs, stored outputs, issues or pull requests that it has not read, because they become public too. Afterwards a browser without the key finds nothing to read but the box that asks for the link.
+- [ ] The first look is the days of the last finished trip, to read with their pictures. You add the icon to your phone, paste the link once, and say how it reads and how it scrolls. That icon stays for good. Beside it the old icon still opens the old app with everything it held.
 
 ### Phase 8: Everything else the guide held
 
@@ -220,7 +220,7 @@ Fourteen of the nineteen phases are review points: the ones that end a stage, an
 - [ ] First hours, the trip at a glance, bookings, eat and drink as a set to browse with pictures, more options, good to know, the open essentials, what is still to confirm and the credits each have a place, at most two taps from the read. So do the buttons to the Maps lists and the settings. A test lists every section of the guide and finds it.
 - [ ] A booking shows what, when and its status, and says that the reference is in the essentials doc.
 - [ ] An essentials row shows only when the trip file marks it as open.
-- [ ] A Maps list gets its button only after a person has opened its link in a window that is not signed in and seen no way to edit, because a program cannot tell. The day goes into the trip file, and the builder refuses a link without it (phase 4).
+- [ ] A Maps list gets its button only after a person has opened its link in a window that is not signed in and seen no way to edit, because a program cannot tell. The day goes into the trip file, and the builder leaves out a link without it (phase 4).
 - [ ] Before the first day the app opens on the cover, the trip at a glance and what is still to confirm. After the last day it stays readable, with no "now".
 - [ ] Which day it is comes from one pure function, in the trip's own time zone, and is worked out afresh each time the app comes to the front. The day turns at four in the morning, so that a late night stays on its own day. Tests cover the eve of the trip, its first and last day, a phone set to another zone, and a phone that slept overnight.
 - [ ] On a Light trip the app is one read. On a Full trip the journey steps show.
@@ -257,7 +257,7 @@ Fourteen of the nineteen phases are review points: the ones that end a stage, an
 - [ ] Dated days still ahead are listed under Today, each with its forecast when it has one, and each opens as its own read. An open day that has passed is no longer listed.
 - [ ] A trip with both a timetable and outings keeps its days in the top bar, with Outings after them, and an outing added to today shows at the end of today's page.
 - [ ] One command takes an invented trip file all the way to a phone-size browser and checks what is on the screen.
-- [ ] On your go-ahead your phone takes this version as an update, and you use it. It shows the first test trip if its file is ready, and the last finished trip if not.
+- [ ] On your go-ahead your phone takes this version as an update, and you use it. It shows the first test trip if its file is ready, and the last finished trip if not. You tap "Near me" on two different openings, to see whether the phone remembers your yes to location.
 
 ### Phase 11: No signal
 
@@ -270,11 +270,12 @@ Fourteen of the nineteen phases are review points: the ones that end a stage, an
 - [ ] Once a trip has been opened with signal, all its words are on the phone. Its pictures follow without being asked for.
 - [ ] A line counts the pictures as they arrive and says when the whole trip is on the phone. From then on the trip opens in airplane mode with every picture. Before then it opens with plain tiles for those still missing.
 - [ ] An app closed half-way through carries on at the next open, and fetches no picture twice. A test closes it at several points.
+- [ ] The old app, set up in the same browser after the new one has stored its trip, takes nothing from it: the new app still opens in airplane mode with every picture. A browser test does this in both orders.
 - [ ] When the phone will store no more, the app says so and keeps the words and everything the traveller typed or marked. Pictures that did not fit still show while there is signal.
 - [ ] Settings shows how many of the trip's pictures are on the phone, how much room they take, and when the trip was last updated.
 - [ ] A phone that has the app but not yet the trip shows a plain message and a retry when there is no signal. A phone that has never opened the app shows the phone's own error page, which no web app can change.
 - [ ] A wiped phone is back to a full trip after one paste of the link.
-- [ ] On your phone, the last finished trip opens in airplane mode with every picture, and the room it takes is written down against the estimate above.
+- [ ] On your phone, the last finished trip opens in airplane mode with every picture, also after you have opened the old app from its own icon. The room it takes is written down against the estimate above.
 
 ### Phase 12: Updates, and the second phone
 
@@ -324,6 +325,7 @@ Fourteen of the nineteen phases are review points: the ones that end a stage, an
 - [ ] Web sources are listed under an answer, and each link is one the search returned, never one the model wrote. Nothing a web page says can change what the app does.
 - [ ] A question can carry where the phone is, so that "near here" works. This is off until the traveller switches it on beside the Ask field, and the position leaves the phone in no other way.
 - [ ] An answer can be read aloud in the phone's own voice. The button is removed with a note if the phone stays silent.
+- [ ] On your phone, in the app opened from its icon, the password manager offers the key. If it does not, the key is pasted once, and the line that asks for it says so.
 - [ ] You confirm that the spending limit is set before the first live question.
 - [ ] One live check on a phone: five real questions, with the wait and the cost of each written down. The first also shows whether your account takes calls from a web page. If the wait is poor, you get the numbers for a lighter setting and choose.
 
@@ -377,12 +379,12 @@ Fourteen of the nineteen phases are review points: the ones that end a stage, an
 **Approach:** Rewrite only what one product forces: the table of outputs, the steps from building the guide to the freeze, the offline test, and the guide reference, which becomes the app reference. The main choice: the old builders move to the skill's archive and nothing is deleted.
 
 - [ ] The table of outputs has one row for the trip app in place of Guide, Guide PDF and Voice companion. Essentials says where references live on each tier. The tiers and their tests are unchanged.
-- [ ] The app reference covers build, check, proof, pack, preview and publish, and the three eye reviews: the proof read, the phone review from screenshots, and the photo edit.
+- [ ] The app reference covers build, check, proof, pack, preview and publish, and the three eye reviews: the proof read, the phone review from screenshots, and the photo edit, which also rules out generated pictures, because Wikimedia Commons holds some.
 - [ ] A search finds no mention of the PDF, the guide page or the voice companion outside the archive and the changelog.
 - [ ] The guide builder, its check, the PDF script, the companion builder and the agent script are in the skill's archive with their tests and assets, and a note says how to run them.
 - [ ] The outside audit's third prompt reads the proof.
 - [ ] The skill's remaining tests pass, and its three evals are rewritten for the app.
-- [ ] A weekend trip goes from a finished trip file to both phones with no step by hand except the reviews, and with nothing for the travellers to do but open the app. The time it took is written down against half a day.
+- [ ] A weekend trip goes from a finished trip file to both phones with no step by hand except the reviews, and with nothing for the travellers to do but open the app. It takes no more than about half a day. If it takes longer, the phase is not done until the cause is fixed or you have accepted the longer time.
 - [ ] Version, archive and changelog are updated, and the three copies match as in phase 3.
 
 ### Phase 19: Close
@@ -393,7 +395,7 @@ Fourteen of the nineteen phases are review points: the ones that end a stage, an
 
 **Approach:** Retire the old app only on your yes, bring the documents up to date, and finish with your three sentences. The main choice: the old repository is made private and not deleted, because that can be undone.
 
-- [ ] When you no longer want the old app, you get the one setting that makes its repository private. Its page, its history and its old encrypted trips leave public view, and nothing is deleted.
+- [ ] When you no longer want the old app, you get the one setting that makes its repository private. Its page, its history and its old encrypted trips leave public view, and nothing is deleted. A copy that somebody else has made cannot be called back. GitHub showed none when this plan was written.
 - [ ] `check:public` passes on the whole new repository, its history included.
 - [ ] A review of the whole app by a model from a different family is filed, and each finding is fixed or answered.
 - [ ] The project's design decisions, roadmap and system map describe what was built, and are written back to SlipBox.
@@ -404,8 +406,8 @@ Fourteen of the nineteen phases are review points: the ones that end a stage, an
 
 Each of these is reasoned from the code or the documentation and has not been tested. The phase named proves it before anything depends on it.
 
-- The old app and the new one share one site address in Safari without disturbing each other (phase 6, in a browser). Opened from their icons, each is expected to keep its data apart (phase 7, on your phone).
-- An app opened from its icon remembers a yes to location, and is offered the key by the phone's password manager (phases 10 and 14). If not, location is asked for again and the key is pasted once.
+- The old app and the new one share one site address in Safari without disturbing each other (phases 6 and 11, in a browser). Opened from their icons, each is expected to keep its data apart (phases 7 and 11, on your phone).
+- An app opened from its icon remembers a yes to location (phase 10), and is offered the key by the phone's password manager (phase 14). If not, location is asked for again and the key is pasted once.
 - The pictures of a long trip, padding included, fit on a phone and scroll without filling its memory (phases 7 and 11).
 - One trip gives way to the next behind the icon in about half a day, with none of the travellers' time (phases 12 and 18).
 - Claude answers a phone directly, and the first words arrive quickly enough (phase 14). Checked while planning, with no key and no cost: its service accepts calls from a web page, and Anthropic's library runs in one at about 100 KB compressed. Some organisations' settings refuse such calls, so yours has to be tried.
