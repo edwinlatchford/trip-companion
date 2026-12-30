@@ -208,7 +208,7 @@ Fourteen of the nineteen phases are review points: the ones that end a stage, an
 - [ ] A day of twenty steps keeps only nearby pictures in memory as it scrolls. A test asserts the limit.
 - [ ] The app follows the phone's light or dark setting. In both, text to read is at least 17 points, all text has a contrast of at least 4.5 to 1, and every button is at least 44 points high to the touch. A test measures them.
 - [ ] Each piece that turns data into page has unit tests, and one screenshot of each screen is kept for the editor's phone review. Screenshots of a real trip go to the private folder only.
-- [ ] On your go-ahead the repository becomes public and its site is switched on, which are two settings only you can change. First, `check:public` passes on the whole history of every branch, and a look finds no run logs, stored outputs, issues or pull requests that it has not read, because they become public too. Afterwards a browser without the key finds nothing to read but the box that asks for the link.
+- [ ] On your go-ahead the repository becomes public and its site is switched on, which are two settings only you can change. First, `check:public` passes on the whole history of every branch, and the repository holds no run logs, stored outputs, issues or pull requests that the check has not read, because they become public too. Afterwards a browser without the key finds nothing to read but the box that asks for the link.
 - [ ] The first look is the days of the last finished trip, to read with their pictures. You add the icon to your phone, paste the link once, and say how it reads and how it scrolls. That icon stays for good. Beside it the old icon still opens the old app with everything it held.
 
 ### Phase 8: Everything else the guide held
