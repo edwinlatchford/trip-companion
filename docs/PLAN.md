@@ -11,9 +11,9 @@ This file sits in a public place, so it names no person, place, date, hotel, boo
 - One icon, added once on each phone. It opens on the trip: a cover photograph, then the days to read like an article, with full-width photographs and galleries to swipe. It opens scrolled to where you are in the day.
 - On a planned day, one line under the top bar says what is now and what is next.
 - For a trip with a base and no timetable, the top bar reads Today, Outings and Map in place of the days.
-- Outings is a screen of thumbnails to choose from. Tap one to read about it (the drive, the hours, the cost, the catch, what needs booking, and a notice when something is closed) and add it to today.
+- Outings is a screen of thumbnails to choose from, nearest first, which you can narrow to swims, walks or half-days. Tap one to read about it (the drive, the hours, the cost, the catch, what needs booking, and a notice when something is closed) and add it to today.
 - Today is what you added, written out like a planned day, with small pictures on top to see it at a glance. On a day that is still open it starts with the forecast and the outings that suit it.
-- Map is a second look at the same outings: a map drawn by the phone itself, with the list under it on the same screen. The app never opens on it.
+- Map is a second look at the same outings: a map drawn by the phone itself, which shows the trip as a row of stops until you go closer, with the list under it on the same screen. The app never opens on it.
 - Ask, one tap away: type or dictate a question, get an answer from the plan and the web, and hear it read aloud if you like.
 - More, one button at the end of the top bar, for everything that is not a day or an outing: bookings, eat and drink, good to know, a button to each Google Maps list, settings and credits.
 - The whole trip on the phone. Once a line says that it is all there, the app opens with no signal, pictures included.
@@ -59,7 +59,7 @@ The trade-off is that one product has to do every job, so some jobs are done mor
 | The PDF | Retired, with its script. Its no-signal job goes to the app. Its job as the editor's page-by-page check goes to a plain proof page that the builder writes. |
 | The present app | Never touched. It stays at its own address, with its own icon and data, for as long as you want it. After that its repository can be made private, which takes its page and its history out of public view and can be undone (phase 19). |
 | The voice assistant | Not in this build. Its agent and keys belong to the other project's clean-up. |
-| Maps lists | Stay, one per activity, on every trip. The app gets a button to each, from view-only links. A compare tool catches a place added straight into a list. A link that invites editing never goes into the app, the repository or the project's folders. |
+| Maps lists | Stay, on every trip: one per activity, or one for a whole pool of outings. The app gets a button to each, from view-only links. A compare tool catches a place added straight into a list. A link that invites editing never goes into the app, the repository or the project's folders. |
 | Essentials | Stays the home for references. On a Light trip it becomes a short doc of its own instead of a block in the guide. |
 | Countdown, fact sheet, brief, podcasts | Unchanged. |
 | Knowledge pack | Unchanged in how it is made. It now feeds Ask. |
@@ -115,7 +115,7 @@ Fourteen of the nineteen phases are review points: the ones that end a stage, an
 
 **Approach:** An outing is a day without a date: the same steps, swaps and wet-weather version, plus the drive, the hours, the cost, when it is good, the catch and what to book. The main choice is to extend the shapes the writers and the checks already know. This phase changes only what the file can hold and what its check refuses.
 
-- [ ] The trip-file reference describes an outing; nights away that draw on other outings; an outing that goes with another on the same day; an outing that is a stop between two stays; and a notice that says whether an outing is on, with the day it was checked.
+- [ ] The trip-file reference describes an outing; nights away that draw on other outings, with a stay that may still be a choice; an outing that goes with another on the same day; an outing that is a stop between two stays; and a notice that says whether an outing is on, with the day it was checked. A notice that has to be seen before choosing also has a label of two or three words.
 - [ ] It also describes a day that holds one or two outings, a day that is still open (its forecast, the time it was read and the outings that suit it), a private home as a base, a trip that is already under way, hours that are spoken for (past midnight if need be), and places and food cards that belong to an outing.
 - [ ] For each Maps list it holds the link, whether that link is view-only, and the day a person looked.
 - [ ] Every need that the first test trip recorded for the app has its answer written beside it: a field, a rule, or a line under "Later".
@@ -132,7 +132,8 @@ Fourteen of the nineteen phases are review points: the ones that end a stage, an
 **Approach:** The copy deck, the photo tools and the Maps list plan each gain the outing as one more thing they know. The main choice is one release for phases 2 and 3 together, because each release asks something of you.
 
 - [ ] The copy deck gives the writers the outing's slots with the day's word budgets, and an over-long outing fails as an over-long day does. The editor's own rows (the cost, when it is good, the catch, what to book) have limits too, so that an outing can be reviewed on one screen.
-- [ ] The photo tools give each outing a slot for its lead photograph: the shot list asks for one, and the slot check counts it.
+- [ ] The photo tools give each outing a slot for its lead photograph: the shot list asks for one, and the slot check counts it. A photograph is kept whole, with the one point in it that has to stay in sight, so that the same picture serves a cover, a thumbnail and a round pin.
+- [ ] One command writes the drive to every outing from each place the travellers sleep, asked of a public route service. It sends town centres and the positions of outings, and never a private home. Such a drive is marked as an estimate, and one that a person looked up stands.
 - [ ] The Maps list plan never prints a private home, and labels an outing's places with the outing.
 - [ ] The outings that the first test trip gathered before the trip file could hold them move into its trip file by script, with none retyped, and pass the new check (run privately, reported as counts).
 - [ ] Every existing test of the skill still passes, and the project's real trip files still pass the check (run privately, reported as counts).
@@ -201,8 +202,8 @@ Fourteen of the nineteen phases are review points: the ones that end a stage, an
 
 - [ ] At 402 by 874 points the top bar with its days, the cover and every step of the invented trip show their text, places, getting-there line and photographs, with no sideways scroll and no clipped text. Browser tests and screenshots show it.
 - [ ] The app's own bars take no more than a tenth of the screen's height. The rest is the read.
-- [ ] Pictures are decrypted as they come near the screen. A place with no photograph shows a plain tile, never a broken picture.
-- [ ] A credit sits on each large photograph, and a credits page lists every picture with its author and licence.
+- [ ] Pictures are decrypted as they come near the screen. Where there is no photograph the app draws a patterned ground with a sign for the kind of place or outing, never a broken picture.
+- [ ] A credit sits on each large photograph, with a caption when the picture needs one, and a credits page lists every picture with its author and licence.
 - [ ] A place opens with its tap-through pictures, its line, its hours and a button to Google Maps.
 - [ ] Swaps and the wet-weather version sit with their day. Food cards and options sit where they are used.
 - [ ] A day of twenty steps keeps only nearby pictures in memory as it scrolls. A test asserts the limit.
@@ -233,11 +234,12 @@ Fourteen of the nineteen phases are review points: the ones that end a stage, an
 **Approach:** The top bar reads Today and Outings in place of the days, and Outings is a grid of thumbnails that open as the long read of phase 7. The main choice is decision 11: "Add to today" is a mark on that phone only, and a day's plan that both phones see comes through the trip file.
 
 - [ ] On a trip with outings and no timetable, the top bar reads Today and Outings, with the More button at its end. A trip with days and no outings looks as it did.
-- [ ] Outings shows every outing as a thumbnail with its name and how far it is, nearest first from where the travellers sleep that night. A tap on "Near me" measures from the phone instead, and nothing but that tap asks for its position. Where the trip file holds no drive from that point, the distance is a straight line and says so. There is no headline and no count.
-- [ ] The thumbnails can be narrowed to half-days, days or nights away, and by up to six tags that the trip file names, such as swims or walks. A pool of thirty stays easy to choose from.
+- [ ] Outings shows every outing as a thumbnail with its name, its drive and how long it takes, nearest first from where the travellers sleep that night, under plain headings such as "Up to half an hour". The screen itself has no title and no count.
+- [ ] One line on top says where the drives are measured from. A tap changes it to another bed of the trip, or to where the phone is, and nothing but that choice asks for the phone's position. From the phone the distance is a straight line and says so, because across water a straight line misleads.
+- [ ] One row of filters narrows the thumbnails: half-days, days, nights away, what works in the rain, and up to six tags that the trip file names, such as swims or walks. Filters add up, and when nothing fits the screen says so. A test fills it with fifty outings.
 - [ ] A tap opens the outing to read, with its photographs, the drive, the hours, the cost, when it is good, the catch and what needs booking, and with "Add to today" and a button to Google Maps. It names the outings that go with it, one tap away.
-- [ ] A notice shows first on its outing, with the day it was checked, and marks the thumbnail. A notice past its end date is not shown. An outing that works in the rain is marked, and so is a stop between two stays.
-- [ ] Nights away show the number of nights, a stay that is still a choice, and the outings they draw on, without repeating them.
+- [ ] A notice with a label shows the label on the thumbnail and comes first on the outing, with the day it was checked. The others wait in a fold at the end, and none shows past its end date. A stop between two stays says so.
+- [ ] Nights away show the number of nights and the outings they draw on, without repeating them. A stay that is still a choice shows its candidates side by side, each with a picture of where it is, a price with the day it was read, what it gives up, and a link.
 - [ ] "Add to today" stays on the phone, is labelled as such, and passes the storage test. An outing that the trip file marks as done moves to the end of the screen, and a dropped one is not shown.
 
 ### Phase 10: Today, and the first working version
@@ -257,7 +259,7 @@ Fourteen of the nineteen phases are review points: the ones that end a stage, an
 - [ ] Dated days still ahead are listed under Today, each with its forecast when it has one, and each opens as its own read. An open day that has passed is no longer listed.
 - [ ] A trip with both a timetable and outings keeps its days in the top bar, with Outings after them, and an outing added to today shows at the end of today's page.
 - [ ] One command takes an invented trip file all the way to a phone-size browser and checks what is on the screen.
-- [ ] On your go-ahead your phone takes this version as an update, and you use it. It shows the first test trip if its file is ready, and the last finished trip if not. You tap "Near me" on two different openings, to see whether the phone remembers your yes to location.
+- [ ] On your go-ahead your phone takes this version as an update, and you use it. It shows the first test trip if its file is ready, and the last finished trip if not. You measure from where you are on two different openings, to see whether the phone remembers your yes to location.
 
 ### Phase 11: No signal
 
@@ -339,11 +341,12 @@ Fourteen of the nineteen phases are review points: the ones that end a stage, an
 
 - [ ] The builder cuts the outlines for the trip's area, and they add no more than 300 KB to the data. The OpenStreetMap credit shows on the map.
 - [ ] Map sits after Outings in the top bar, and the app never opens on it.
-- [ ] Each outing has a pin with its photograph and no number, the base has its own mark, and rings show distance. Outings already in today are marked on the map and in the list.
-- [ ] A tap on a pin or on a row opens that outing in place under the map, with "Add to today", and the map moves to show it.
-- [ ] The list under the map runs in the same order as Outings. When the traveller allows it, the phone's own position shows as a dot.
+- [ ] Each outing has a pin with its photograph, and its name where there is room. Outings too close together to tell apart share one pin with a count, named after the nearest town, and a tap goes closer. Names never lie over each other. The bed has its own mark, and outings already in today are marked on the map and in the list.
+- [ ] The widest view shows a long trip as a row of stops, the same ones on a short screen as on a tall one. A test measures it at four sizes.
+- [ ] A tap on a pin or on a row opens that outing in place under the map: its picture, its line and "Add to today" all in sight at once. The map moves to show it, and closing it puts the map back.
+- [ ] The list under the map holds the outings in view, in the same order as Outings and narrowed by the same filters. When the traveller allows it, the phone's own position shows as a dot.
 - [ ] The way positions are placed is unit-tested against known coordinates, and each real trip's map is checked by eye against a reference map before it is published.
-- [ ] The map moves and zooms under one thumb and never traps the page's scroll.
+- [ ] The map moves and zooms under one thumb, one button brings the whole trip back, and the list under it scrolls by itself.
 - [ ] It works with no signal, and the app makes no request to any map service. A test watches the network.
 
 ### Phase 16: What is now and what is next
@@ -413,7 +416,7 @@ Each of these is reasoned from the code or the documentation and has not been te
 - Claude answers a phone directly, and the first words arrive quickly enough (phase 14). Checked while planning, with no key and no cost: its service accepts calls from a web page, and Anthropic's library runs in one at about 100 KB compressed. Some organisations' settings refuse such calls, so yours has to be tried.
 - A follow-up question is billed at the cached rate (phase 14).
 - Read aloud works in an installed web app on these phones (phase 14).
-- The outlines for a wide region fit in 300 KB and still read as a map (phase 15).
+- The outlines for a wide region are right as well as small (phase 15). In the design a long coast took about 50 KB and read well, but the shore had to be pieced together from several outlines and mended by eye in three places.
 - Only a phone can show how the app installs, behaves with no signal and sits under the keyboard. Those checks are yours, at phases 7, 10, 11, 12 and 14.
 
 ## Choices that are yours
