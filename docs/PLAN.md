@@ -219,7 +219,7 @@ Fourteen of the nineteen phases are review points: the ones that end a stage, an
 **Approach:** One More button at the end of the top bar opens a plain list of everything that is not a day or an outing. Before the first day the same things sit around the cover. The main choice: bookings and essentials show what a traveller needs and never a reference.
 
 - [ ] First hours, the trip at a glance, bookings, eat and drink as a set to browse with pictures, more options, good to know, the open essentials, what is still to confirm and the credits each have a place, at most two taps from the read. So do the buttons to the Maps lists and the settings. A test lists every section of the guide and finds it.
-- [ ] A booking shows what, when and its status, and says that the reference is in the essentials doc.
+- [ ] A booking shows what, when, its status and the last moment to cancel it, and says that the reference is in the essentials doc. An outing that is booked says so on its thumbnail, with the day.
 - [ ] An essentials row shows only when the trip file marks it as open.
 - [ ] A Maps list gets its button only after a person has opened its link in a window that is not signed in and seen no way to edit, because a program cannot tell. The day goes into the trip file, and the builder leaves out a link without it (phase 4).
 - [ ] Before the first day the app opens on the cover, the trip at a glance and what is still to confirm. After the last day it stays readable, with no "now".
@@ -255,7 +255,7 @@ Fourteen of the nineteen phases are review points: the ones that end a stage, an
 - [ ] What was added belongs to its date. The next morning Today starts afresh, and what was added the day before is back among the outings with that day's name on it. There is no "done" button to press.
 - [ ] An outing taken out of today stays on the page, greyed, until the traveller leaves the page, so that one tap puts it back.
 - [ ] A dated day from the trip file shows in Today on its date, with the outings it holds, and what the phone added follows it. A day that holds only spoken-for hours shows them without a writer's text.
-- [ ] A day that is still open shows what is already set, its forecast with the time it was read, and the outings that suit it as thumbnails to add. An outing ruled out for that day is named with the reason.
+- [ ] A day that is still open shows what is already set, its forecast with the time it was read, and the outings that suit it as thumbnails to add, under the trip file's own headings such as "On the way home". An outing ruled out for that day is named with the reason.
 - [ ] Dated days still ahead are listed under Today, each with its forecast when it has one, and each opens as its own read. An open day that has passed is no longer listed.
 - [ ] A trip with both a timetable and outings keeps its days in the top bar, with Outings after them, and an outing added to today shows at the end of today's page.
 - [ ] One command takes an invented trip file all the way to a phone-size browser and checks what is on the screen.
